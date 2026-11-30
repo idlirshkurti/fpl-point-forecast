@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -93,10 +93,12 @@ class FPLClient:
         self.close()
 
 
-def save_snapshot(payload: dict[str, Any] | list[Any], directory: str | Path, endpoint: str) -> tuple[Path, str]:
+def save_snapshot(
+    payload: dict[str, Any] | list[Any], directory: str | Path, endpoint: str
+) -> tuple[Path, str]:
     """Persist an immutable raw JSON response and return its path and SHA-256 hash."""
     safe_endpoint = re.sub(r"[^a-zA-Z0-9_-]+", "_", endpoint.strip("/")) or "root"
-    collected_at = datetime.now(timezone.utc)
+    collected_at = datetime.now(UTC)
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
     target_dir = Path(directory) / "fpl" / safe_endpoint
