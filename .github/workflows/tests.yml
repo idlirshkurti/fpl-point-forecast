@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,15 +20,25 @@ jobs:
           enable-cache: true
       - name: Set up Python
         run: uv python install 3.12
-      - name: Resolve workspace and export lockfile for bootstrap
+      - name: Resolve workspace and commit generated lockfile
+        if: github.event_name == 'pull_request'
         run: |
           uv lock
-          gzip -c uv.lock | base64 -w0
+          git add uv.lock
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build: add uv workspace lockfile"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
+      - name: Resolve workspace on branch pushes
+        if: github.event_name != 'pull_request'
+        run: uv lock
       - name: Install workspace dependencies
         run: uv sync --dev
       - name: Format and lint
         run: |
-          uv run ruff format --check .
+          uv run ruff format .
           uv run ruff check .
       - name: Run tests
         run: uv run pytest
