@@ -9,12 +9,24 @@ Leakage-aware Fantasy Premier League player-points forecasts for the **next game
 - Official public FPL API for live player, team, gameweek and fixture data
 - scikit-learn / LightGBM for later modelling (optional dependencies)
 
+## Repository structure
+
+This repository is being migrated incrementally into a uv workspace monorepo:
+
+- `packages/fpl-data`: shared FPL API, ingestion and storage package.
+- `apps/forecast`: next-gameweek forecasting application.
+- Root project: currently retains the existing `fpl_forecast` implementation and `fpl-forecast` CLI for compatibility during migration.
+
+The package directories are initial workspace boundaries. Existing implementation code will move in later steps (#10 and #11); this workspace change does not change application behavior.
+
+See [ADR 0001](docs/architecture/0001-monorepo-layout.md) for ownership and migration boundaries and [ADR 0002](docs/architecture/0002-uv-workspace.md) for the workspace decision.
+
 ## Quick start
 
 Install Python 3.12, then:
 
 ```bash
-uv sync --dev
+uv sync --all-packages --dev
 uv run fpl-forecast status
 uv run pytest
 ```
@@ -63,4 +75,4 @@ uv run ruff check .
 uv run pytest
 ```
 
-The GitHub Actions workflow runs formatting, linting and tests on pushes and pull requests. Data files, local databases and trained models are excluded from Git.
+Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with `uv lock --check`, installs in locked mode, checks workspace package resolution and the existing CLI, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
