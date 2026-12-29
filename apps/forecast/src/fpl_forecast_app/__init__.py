@@ -1,1 +1,0 @@
-"""FPL forecasting application package."""
