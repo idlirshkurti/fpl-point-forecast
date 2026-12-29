@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Leakage-aware Fantasy Premier League player points forecasting."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["duckdb>=1.1.3", "httpx>=0.27.2", "pydantic>=2.10.4", "pyyaml>=6.0.2", "typer>=0.15.1"]
+dependencies = ["duckdb>=1.1.3", "fpl-data", "httpx>=0.27.2", "pydantic>=2.10.4", "pyyaml>=6.0.2", "typer>=0.15.1"]
 
 [project.optional-dependencies]
 model = ["lightgbm>=4.5.0", "scikit-learn>=1.6.0"]
@@ -26,6 +26,9 @@ packages = ["src/fpl_forecast"]
 [tool.uv.workspace]
 members = ["packages/fpl-data", "apps/forecast"]
 
+[tool.uv.sources]
+fpl-data = { workspace = true }
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -33,6 +36,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["fpl_data", "fpl_forecast"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["packages/fpl-data/tests"]
+pythonpath = ["src", "packages/fpl-data/src"]
