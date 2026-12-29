@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.duckdb
+*.duckdb.wal
+data/raw/
+data/processed/
+models/
+reports/
+.pytest_cache/
+.ruff_cache/

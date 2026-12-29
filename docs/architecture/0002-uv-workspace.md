@@ -6,28 +6,28 @@
 
 ## Decision
 
-Keep the existing root project, \`fpl-point-forecast\`, as an installable project and as the uv workspace root. It retains the public \`fpl-forecast\` console command and legacy \`fpl_forecast\` import package as compatibility entry points. The command implementation now belongs to \`apps/forecast\`.
+Keep the existing root project, `fpl-point-forecast`, as an installable project and as the uv workspace root. It retains the public `fpl-forecast` console command and legacy `fpl_forecast` import package as compatibility entry points. The command implementation now belongs to `apps/forecast`.
 
 Declare two initial workspace members:
 
-- \`packages/fpl-data\` — shared API, ingestion, persistence and typed data access.
-- \`apps/forecast\` — forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- `packages/fpl-data` — shared API, ingestion, persistence and typed data access.
+- `apps/forecast` — forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
 
-The forecast application depends on \`fpl-data\` through an explicit uv workspace source. The root project also depends on the forecast app so its compatibility console script can delegate to the app implementation.
+The forecast application depends on `fpl-data` through an explicit uv workspace source. The root project also depends on the forecast app so its compatibility console script can delegate to the app implementation.
 
-Do not add \`apps/agent\` yet. It becomes a workspace member when the agent application is introduced in its own issue. Do not create speculative analytics/domain packages.
+Do not add `apps/agent` yet. It becomes a workspace member when the agent application is introduced in its own issue. Do not create speculative analytics/domain packages.
 
 ## Compatibility and tooling
 
-- Python remains >=3.12, with the repository's \`.python-version\` pin retained.
-- One root \`uv.lock\` resolves the root project and all workspace members. It is generated and maintained by uv, not hand-edited.
-- The root project's \`fpl-forecast\` command delegates to \`fpl_forecast_app.cli:app\` through a thin compatibility shim.
-- The root \`fpl_forecast.api\`, \`db\`, and \`ingestion\` modules remain compatibility shims for callers of the old import paths.
-- The forecast app declares its own CLI runtime dependency and optional \`model\`/\`viz\` extras. Root extras are retained temporarily for compatibility.
-- \`uv sync --all-packages --dev\` installs the root project and all workspace members.
-- CI verifies the lockfile with \`uv lock --check\`, installs all workspace members using \`uv sync --all-packages --locked --dev\`, checks that the app imports its local \`fpl-data\` dependency, verifies the root CLI, and runs formatting, lint and tests.
+- Python remains >=3.12, with the repository's `.python-version` pin retained.
+- One root `uv.lock` resolves the root project and all workspace members. It is generated and maintained by uv, not hand-edited.
+- The root project's `fpl-forecast` command delegates to `fpl_forecast_app.cli:app` through a thin compatibility shim.
+- The root `fpl_forecast.api`, `db`, and `ingestion` modules remain compatibility shims for callers of the old import paths.
+- The forecast app declares its own CLI runtime dependency and optional `model`/`viz` extras. Root extras are retained temporarily for compatibility.
+- `uv sync --all-packages --dev` installs the root project and all workspace members.
+- CI verifies the lockfile with `uv lock --check`, installs all workspace members using `uv sync --all-packages --locked --dev`, checks that the app imports its local `fpl-data` dependency, verifies the root CLI, and runs formatting, lint and tests.
 - CI uses read-only repository permissions; it does not modify or generate committed files.
 
 ## Migration boundary
 
-The package boundaries were introduced in issues #9 and #10. Issue #11 moved the CLI implementation and its tests into \`apps/forecast\` without moving or duplicating the data implementation. Future forecasting features, training, evaluation and prediction code belong in the app as those modules are implemented.
+The package boundaries were introduced in issues #9 and #10. Issue #11 moved the CLI implementation and its tests into `apps/forecast` without moving or duplicating the data implementation. Future forecasting features, training, evaluation and prediction code belong in the app as those modules are implemented.

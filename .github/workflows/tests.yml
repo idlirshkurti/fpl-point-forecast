@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Install all workspace packages
+        run: uv sync --all-packages --locked --dev
+      - name: Verify workspace package dependency
+        run: uv run --package fpl-forecast-app python -c "from fpl_data import FPLDataService; from fpl_forecast_app.cli import app"
+      - name: Verify existing CLI
+        run: uv run fpl-forecast --help
+      - name: Format and lint
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+      - name: Run tests
+        run: uv run pytest
