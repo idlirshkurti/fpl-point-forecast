@@ -17,11 +17,15 @@ jobs:
           enable-cache: true
       - name: Set up Python
         run: uv python install 3.12
-      - name: Install dependencies
+      - name: Resolve workspace and export lockfile for bootstrap
+        run: |
+          uv lock
+          gzip -c uv.lock | base64 -w0
+      - name: Install workspace dependencies
         run: uv sync --dev
       - name: Format and lint
         run: |
-          uv run ruff format .
+          uv run ruff format --check .
           uv run ruff check .
       - name: Run tests
         run: uv run pytest
