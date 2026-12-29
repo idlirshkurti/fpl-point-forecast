@@ -25,12 +25,12 @@ jobs:
       - name: Install all workspace packages
         run: uv sync --all-packages --locked --dev
       - name: Verify workspace package dependency
-        run: uv run --package fpl-forecast-app python -c "import fpl_data"
+        run: uv run --package fpl-forecast-app python -c "from fpl_data import FPLDataService; from fpl_forecast_app.cli import app"
       - name: Verify existing CLI
         run: uv run fpl-forecast --help
       - name: Format and lint
         run: |
-          uv run ruff format .
+          uv run ruff format --check .
           uv run ruff check .
       - name: Run tests
         run: uv run pytest

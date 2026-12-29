@@ -7,19 +7,19 @@ Leakage-aware Fantasy Premier League player-points forecasts for the **next game
 - Python 3.12 and [uv](https://docs.astral.sh/uv/) for environments, dependencies and locking
 - DuckDB for local analytical storage
 - Official public FPL API for live player, team, gameweek and fixture data
-- scikit-learn / LightGBM for later modelling (optional dependencies)
+- scikit-learn / LightGBM for modelling (optional forecast-app dependencies)
 
 ## Repository structure
 
 This repository is a uv workspace monorepo:
 
-- `packages/fpl-data`: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
-- `apps/forecast`: next-gameweek forecasting application boundary.
-- Root project: retains the existing `fpl-forecast` CLI and compatibility imports during the forecast application migration.
+- packages/fpl-data: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
+- apps/forecast: forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- Root project: retains the public fpl-forecast console command and legacy fpl_forecast import paths as compatibility shims.
 
-Both applications consume the same configured data layer. The package has no LangChain/LangGraph dependency; agent tools will wrap its typed service interfaces in a later issue.
+The forecast application consumes the shared data layer; it does not duplicate API, database or ingestion logic. The future agent application will use the same typed data services. No LangChain/LangGraph dependencies are included in the data or forecast packages.
 
-See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md) and [ADR 0003](docs/architecture/0003-fpl-data-extraction.md).
+See ADR 0001, ADR 0002, ADR 0003 and ADR 0004 in docs/architecture/.
 
 ## Quick start
 
@@ -38,11 +38,11 @@ uv run fpl-forecast init-db
 uv run fpl-forecast ingest
 ```
 
-The first ingestion downloads `bootstrap-static/` and `fixtures/`, stores immutable JSON snapshots under `data/raw/fpl/`, and upserts current players, teams, gameweeks and fixtures into `data/fpl.duckdb`.
+The first ingestion downloads bootstrap-static/ and fixtures/, stores immutable JSON snapshots under data/raw/fpl/, and upserts current players, teams, gameweeks and fixtures into data/fpl.duckdb.
 
 ## Data access
 
-The `fpl_data.FPLDataService` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to `data/fpl.duckdb`:
+The fpl_data.FPLDataService facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to data/fpl.duckdb:
 
 ```python
 from fpl_data import FPLDataService
@@ -53,26 +53,30 @@ next_player = data.player(1)
 fixtures = data.fixtures(gameweek_id=1)
 ```
 
-Use `FPLRepository` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The schema is preserved; this extraction does not introduce a database migration.
+Use FPLRepository directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The schema is preserved; the extraction does not introduce a database migration.
+
+## CLI
+
+The CLI implementation lives in apps/forecast/src/fpl_forecast_app/cli.py and uses fpl-data directly.
+
+| Command | Purpose |
+| --- | --- |
+| uv run fpl-forecast status | Show project/database target |
+| uv run fpl-forecast init-db | Create the DuckDB schema |
+| uv run fpl-forecast ingest | Fetch and store current FPL reference data |
+
+The root fpl-forecast console command remains available and delegates to the app CLI. Existing imports from fpl_forecast.cli, fpl_forecast.api, fpl_forecast.db and fpl_forecast.ingestion remain compatible. The API, database and ingestion implementations live in fpl_data.
+
+For app-specific development, install the workspace with uv sync --all-packages --dev and import fpl_forecast_app.cli from the app package.
 
 ## Data design
 
 - **Raw:** timestamped JSON snapshots, retained before transformation
 - **Silver:** DuckDB dimensions and fixture-level facts
-- **Audit:** `ingestion_log` records endpoint, collection timestamp, hash, row count and snapshot path
+- **Audit:** ingestion_log records endpoint, collection timestamp, hash, row count and snapshot path
 - **Snapshots:** player payloads are timestamped so current availability and price are not mistaken for historical facts
 
 Forecast features for gameweek N must only use information available before its deadline; current availability and price must never be backfilled into old feature rows.
-
-## CLI compatibility
-
-| Command | Purpose |
-| --- | --- |
-| `uv run fpl-forecast status` | Show project/database target |
-| `uv run fpl-forecast init-db` | Create the DuckDB schema |
-| `uv run fpl-forecast ingest` | Fetch and store current FPL reference data |
-
-The existing `fpl_forecast.api`, `fpl_forecast.db` and `fpl_forecast.ingestion` import paths remain as thin compatibility shims. Their implementations now live in `fpl_data`.
 
 ## Repository roadmap
 
@@ -92,4 +96,4 @@ uv run ruff check .
 uv run pytest
 ```
 
-Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with `uv lock --check`, installs in locked mode, checks workspace package resolution and the existing CLI, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+Run uv sync --all-packages --dev from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with uv lock --check, installs in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
