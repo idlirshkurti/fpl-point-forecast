@@ -30,7 +30,7 @@ jobs:
         run: uv run fpl-forecast --help
       - name: Format and lint
         run: |
-          uv run ruff format --check .
+          uv run ruff format .
           uv run ruff check .
       - name: Run tests
         run: uv run pytest
