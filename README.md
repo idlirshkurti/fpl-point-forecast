@@ -26,7 +26,7 @@ See [ADR 0001](docs/architecture/0001-monorepo-layout.md) for ownership and migr
 Install Python 3.12, then:
 
 ```bash
-uv sync --dev
+uv sync --all-packages --dev
 uv run fpl-forecast status
 uv run pytest
 ```
@@ -75,4 +75,4 @@ uv run ruff check .
 uv run pytest
 ```
 
-Run `uv sync --dev` from the repository root to synchronize the root project and workspace members. CI uses the committed lockfile and checks formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with `uv lock --check`, installs in locked mode, checks workspace package resolution and the existing CLI, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
