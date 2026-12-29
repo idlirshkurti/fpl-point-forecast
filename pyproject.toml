@@ -34,5 +34,5 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["packages/fpl-data/tests"]
+pythonpath = ["src", "packages/fpl-data/src"]

@@ -11,15 +11,15 @@ Leakage-aware Fantasy Premier League player-points forecasts for the **next game
 
 ## Repository structure
 
-This repository is being migrated incrementally into a uv workspace monorepo:
+This repository is a uv workspace monorepo:
 
-- `packages/fpl-data`: shared FPL API, ingestion and storage package.
-- `apps/forecast`: next-gameweek forecasting application.
-- Root project: currently retains the existing `fpl_forecast` implementation and `fpl-forecast` CLI for compatibility during migration.
+- `packages/fpl-data`: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
+- `apps/forecast`: next-gameweek forecasting application boundary.
+- Root project: retains the existing `fpl-forecast` CLI and compatibility imports during the forecast application migration.
 
-The package directories are initial workspace boundaries. Existing implementation code will move in later steps (#10 and #11); this workspace change does not change application behavior.
+Both applications consume the same configured data layer. The package has no LangChain/LangGraph dependency; agent tools will wrap its typed service interfaces in a later issue.
 
-See [ADR 0001](docs/architecture/0001-monorepo-layout.md) for ownership and migration boundaries and [ADR 0002](docs/architecture/0002-uv-workspace.md) for the workspace decision.
+See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md) and [ADR 0003](docs/architecture/0003-fpl-data-extraction.md).
 
 ## Quick start
 
@@ -40,22 +40,39 @@ uv run fpl-forecast ingest
 
 The first ingestion downloads `bootstrap-static/` and `fixtures/`, stores immutable JSON snapshots under `data/raw/fpl/`, and upserts current players, teams, gameweeks and fixtures into `data/fpl.duckdb`.
 
+## Data access
+
+The `fpl_data.FPLDataService` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to `data/fpl.duckdb`:
+
+```python
+from fpl_data import FPLDataService
+
+data = FPLDataService()
+players = data.players()
+next_player = data.player(1)
+fixtures = data.fixtures(gameweek_id=1)
+```
+
+Use `FPLRepository` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The schema is preserved; this extraction does not introduce a database migration.
+
 ## Data design
 
 - **Raw:** timestamped JSON snapshots, retained before transformation
 - **Silver:** DuckDB dimensions and fixture-level facts
 - **Audit:** `ingestion_log` records endpoint, collection timestamp, hash, row count and snapshot path
-- **Snapshots:** player payloads are timestamped so current availability and prices are not mistaken for historical facts
+- **Snapshots:** player payloads are timestamped so current availability and price are not mistaken for historical facts
 
-Player match outcomes are stored at player-fixture grain. This is necessary to represent double gameweeks correctly. Forecast features for gameweek N must only use information available before its deadline; current availability and price must never be backfilled into old feature rows.
+Forecast features for gameweek N must only use information available before its deadline; current availability and price must never be backfilled into old feature rows.
 
-## CLI
+## CLI compatibility
 
 | Command | Purpose |
 | --- | --- |
 | `uv run fpl-forecast status` | Show project/database target |
 | `uv run fpl-forecast init-db` | Create the DuckDB schema |
 | `uv run fpl-forecast ingest` | Fetch and store current FPL reference data |
+
+The existing `fpl_forecast.api`, `fpl_forecast.db` and `fpl_forecast.ingestion` import paths remain as thin compatibility shims. Their implementations now live in `fpl_data`.
 
 ## Repository roadmap
 
