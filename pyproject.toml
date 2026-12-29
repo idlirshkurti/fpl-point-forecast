@@ -36,6 +36,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["fpl_data", "fpl_forecast"]
+
 [tool.pytest.ini_options]
 testpaths = ["packages/fpl-data/tests"]
 pythonpath = ["src", "packages/fpl-data/src"]

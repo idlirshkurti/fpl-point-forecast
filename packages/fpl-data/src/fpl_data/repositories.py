@@ -3,15 +3,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from fpl_data.db import DEFAULT_DB_PATH, connect_database
 from fpl_data.models import Fixture, Gameweek, Player, PlayerFixtureStat, Team
 
-T = TypeVar("T")
-
-
-def _records(connection: Any, query: str, params: Sequence[Any] | None, model: type[T]) -> list[T]:
+def _records[T](
+    connection: Any, query: str, params: Sequence[Any] | None, model: type[T]
+) -> list[T]:
     cursor = connection.execute(query, params or [])
     names = [column[0] for column in cursor.description]
     return [model(**dict(zip(names, row, strict=True))) for row in cursor.fetchall()]

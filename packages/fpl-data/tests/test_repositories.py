@@ -10,7 +10,8 @@ def test_typed_repositories_read_dimensions_and_fixture_grain(tmp_path):
     with connect_database(path) as connection:
         connection.execute(
             """INSERT INTO players
-            (player_id, web_name, team_id, updated_at) VALUES (10, 'Saka', 1, TIMESTAMP '2026-08-01')"""
+            (player_id, web_name, team_id, updated_at)
+            VALUES (10, 'Saka', 1, TIMESTAMP '2026-08-01')"""
         )
         connection.execute(
             "INSERT INTO teams (team_id, team_name, short_name) VALUES (1, 'Arsenal', 'ARS')"
