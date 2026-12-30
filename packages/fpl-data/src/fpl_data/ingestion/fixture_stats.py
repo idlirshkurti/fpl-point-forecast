@@ -315,7 +315,7 @@ def load_historical_player_fixture_stats(
         for row_number, row in enumerate(rows, start=2):
             player_id = _parse_int(row.get("element"), field="element", required=True)
             fixture_id = _parse_int(row.get("fixture"), field="fixture", required=True)
-            points = _parse_int(row.get("total_points"), field="total_points", required=True)
+            _parse_int(row.get("total_points"), field="total_points", required=True)
             gameweek_id = _parse_int(row.get("round"), field="round")
             fixture = fixture_metadata.get(fixture_id, {})
             if gameweek_id is None:
@@ -347,7 +347,7 @@ def load_historical_player_fixture_stats(
 
     # Older seasons lack teams.csv. Where both sides are represented, the opponent
     # ID from each side identifies the other side's ID; use this only as a local map.
-    for fixture_id, sides in observed_sides.items():
+    for sides in observed_sides.values():
         home_names = {name for name, _ in sides[True]}
         away_names = {name for name, _ in sides[False]}
         away_ids = {opponent for _, opponent in sides[True]}
