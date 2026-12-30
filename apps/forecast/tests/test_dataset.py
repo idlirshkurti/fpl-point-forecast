@@ -6,7 +6,10 @@ import json
 
 from fpl_data.db import connect_database
 from fpl_data.ingestion.fixture_stats import load_historical_player_fixture_stats
-from fpl_forecast_app.dataset import build_historical_training_dataset
+from fpl_forecast_app.dataset import (
+    _completed_gameweeks,
+    build_historical_training_dataset,
+)
 
 
 def _write_snapshot(root):
@@ -128,3 +131,18 @@ def test_rebuild_is_idempotent(tmp_path) -> None:
             "SELECT COUNT(*) FROM historical_training_dataset"
         ).fetchone()[0]
     assert count == first["rows"]
+
+
+def test_gameweek_with_missing_fixture_kickoff_is_not_treated_as_complete() -> None:
+    from datetime import datetime
+
+    fixtures = [
+        {
+            "gameweek_id": 1,
+            "kickoff_time": datetime(2023, 8, 12, 12, 0),
+            "finished": True,
+        },
+        {"gameweek_id": 1, "kickoff_time": None, "finished": True},
+    ]
+
+    assert _completed_gameweeks(fixtures) == {}

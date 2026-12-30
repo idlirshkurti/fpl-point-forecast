@@ -94,7 +94,7 @@ def _fixture_gameweeks(connection: Any, season: str) -> list[dict[str, Any]]:
         FROM historical_fixtures f
         LEFT JOIN resolved_events e
           ON e.season_fixture_key = f.season_fixture_key AND e.season = f.season
-        WHERE f.season = ? AND f.kickoff_time IS NOT NULL
+        WHERE f.season = ?
           AND COALESCE(e.gameweek_id, f.source_gameweek_id) IS NOT NULL
         ORDER BY gameweek_id, f.kickoff_time, f.season_fixture_key
         """,
@@ -120,7 +120,10 @@ def _completed_gameweeks(fixtures: list[dict[str, Any]]) -> dict[int, dict[str, 
             "fixture_count": len(rows),
         }
         for gameweek_id, rows in by_gameweek.items()
-        if rows and all(row["finished"] is True for row in rows)
+        if rows and all(
+            row["finished"] is True and row["kickoff_time"] is not None
+            for row in rows
+        )
     }
 
 
