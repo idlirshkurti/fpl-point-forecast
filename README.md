@@ -144,21 +144,21 @@ Run `uv sync --all-packages --dev` from the repository root to install the root 
 
 ## Conversational agent
 
-The LangGraph assistant lives in `apps/agent`. It starts with one tool-calling graph and a CLI; the first tool reads a typed overview through `FPLDataService`. No production hosting, news search or persistent conversation memory is included yet.
+The LangGraph assistant lives in `apps/agent` and exposes typed tools over the shared `FPLDataService`.
 
 Run the deterministic demo without model credentials or network access:
 
 ```bash
-uv run --package fpl-agent-app fpl-agent chat --demo
+uv run --package fpl-agent-app fpl-agent chat --demo --thread-id default
 ```
 
-For a hosted OpenAI model, set `OPENAI_API_KEY` and configure the provider/model through environment variables (see `apps/agent/.env.example`):
+For a hosted OpenAI model, set `OPENAI_API_KEY` and configure the provider/model through environment variables:
 
 ```bash
 export OPENAI_API_KEY="your-key"
 export FPL_AGENT_PROVIDER=openai
 export FPL_AGENT_MODEL=gpt-4o-mini
-uv run --package fpl-agent-app fpl-agent chat
+uv run --package fpl-agent-app fpl-agent chat --thread-id default
 ```
 
 For a local Ollama model, install the optional integration and configure its model:
@@ -167,7 +167,9 @@ For a local Ollama model, install the optional integration and configure its mod
 uv sync --package fpl-agent-app --extra local
 export FPL_AGENT_PROVIDER=ollama
 export FPL_AGENT_MODEL=llama3.2
-uv run --package fpl-agent-app fpl-agent chat
+uv run --package fpl-agent-app fpl-agent chat --thread-id default
 ```
 
-The agent uses `FPL_DB_PATH` (default `data/fpl.duckdb`) for the shared FPL database. Conversation state is held in process memory for the current CLI session only.
+The agent uses `FPL_DB_PATH` (default `data/fpl.duckdb`) for analytical FPL data and `FPL_AGENT_CHECKPOINT_PATH` (default `data/agent-checkpoints.sqlite`) for conversation state. The latter is a separate SQLite database; set it to persistent VM storage when deploying. Reuse the same `--thread-id` to resume a conversation after restarting the process. See [conversation persistence, backup and evaluation](docs/agent-memory-evaluation.md).
+
+A small deterministic evaluation set checks tool selection separately from lexical answer-grounding regressions. Optional LangSmith tracing can be enabled with `LANGSMITH_TRACING=true` and a secret-managed `LANGSMITH_API_KEY`; neither LangSmith nor Redis is required.
