@@ -14,4 +14,8 @@ def test_initialize_database_creates_core_tables(tmp_path):
         "player_gameweek_stats",
         "player_snapshots",
         "ingestion_log",
+        "historical_players",
+        "historical_teams",
+        "historical_gameweeks",
+        "historical_identity_mappings",
     } <= tables

@@ -99,6 +99,49 @@ CREATE TABLE IF NOT EXISTS player_snapshots (
     payload JSON NOT NULL,
     PRIMARY KEY (player_id, captured_at)
 );
+
+-- Historical IDs are always scoped to a season. Keep source IDs and names intact.
+CREATE TABLE IF NOT EXISTS historical_players (
+    season_player_key VARCHAR PRIMARY KEY,
+    season VARCHAR NOT NULL,
+    source_player_id INTEGER NOT NULL,
+    source_first_name VARCHAR,
+    source_second_name VARCHAR,
+    source_web_name VARCHAR,
+    normalized_name VARCHAR,
+    season_team_key VARCHAR,
+    UNIQUE (season, source_player_id)
+);
+
+CREATE TABLE IF NOT EXISTS historical_teams (
+    season_team_key VARCHAR PRIMARY KEY,
+    season VARCHAR NOT NULL,
+    source_team_id INTEGER NOT NULL,
+    source_team_name VARCHAR NOT NULL,
+    source_short_name VARCHAR,
+    normalized_name VARCHAR NOT NULL,
+    UNIQUE (season, source_team_id)
+);
+
+CREATE TABLE IF NOT EXISTS historical_gameweeks (
+    season_gameweek_key VARCHAR PRIMARY KEY,
+    season VARCHAR NOT NULL,
+    source_gameweek_id INTEGER NOT NULL,
+    source_label VARCHAR NOT NULL,
+    UNIQUE (season, source_gameweek_id)
+);
+
+-- Only reviewed cross-season links belong here. Unresolved rows have no canonical key.
+CREATE TABLE IF NOT EXISTS historical_identity_mappings (
+    entity_type VARCHAR NOT NULL,
+    source_key VARCHAR NOT NULL,
+    canonical_key VARCHAR,
+    mapping_status VARCHAR NOT NULL,
+    evidence VARCHAR NOT NULL,
+    reviewed_by VARCHAR,
+    reviewed_at TIMESTAMP,
+    PRIMARY KEY (entity_type, source_key)
+);
 """
 
 
