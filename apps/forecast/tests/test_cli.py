@@ -54,3 +54,4 @@ def test_historical_commands_are_registered() -> None:
     assert "list-seasons" in result.output
     assert "import" in result.output
     assert "load-stats" in result.output
+    assert "build-dataset" in result.output
