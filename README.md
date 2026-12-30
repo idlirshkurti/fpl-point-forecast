@@ -13,12 +13,12 @@ Leakage-aware Fantasy Premier League player-points forecasts for the **next game
 
 This repository is a uv workspace monorepo:
 
-- \`packages/fpl-data\`: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
-- \`apps/forecast\`: forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
-- \`apps/agent\`: LangGraph conversational FPL assistant and its CLI; it consumes \`fpl-data\` rather than implementing data access itself.
-- Root project: retains the public \`fpl-forecast\` console command and legacy \`fpl_forecast\` import paths as compatibility shims.
+- `packages/fpl-data`: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
+- `apps/forecast`: forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- `apps/agent`: LangGraph conversational FPL assistant and its CLI; it consumes `fpl-data` rather than implementing data access itself.
+- Root project: retains the public `fpl-forecast` console command and legacy `fpl_forecast` import paths as compatibility shims.
 
-The forecast and agent applications consume the shared data layer; neither duplicates API, database or ingestion logic. LangChain/LangGraph dependencies are isolated to \`apps/agent\` and are not included in the data or forecast packages.
+The forecast and agent applications consume the shared data layer; neither duplicates API, database or ingestion logic. LangChain/LangGraph dependencies are isolated to `apps/agent` and are not included in the data or forecast packages.
 
 See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md), [ADR 0003](docs/architecture/0003-fpl-data-extraction.md), [ADR 0004](docs/architecture/0004-forecast-app-migration.md), [ADR 0005](docs/architecture/0005-agent-app.md) and [ADR 0006](docs/architecture/0006-historical-data-acquisition.md).
 
@@ -26,20 +26,20 @@ See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/archi
 
 Install Python 3.12, then:
 
-\`\`\`bash
+```bash
 uv sync --all-packages --dev
 uv run fpl-forecast status
 uv run pytest
-\`\`\`
+```
 
 Initialize the local database and ingest current reference data:
 
-\`\`\`bash
+```bash
 uv run fpl-forecast init-db
 uv run fpl-forecast ingest
-\`\`\`
+```
 
-The first ingestion downloads \`bootstrap-static/\` and \`fixtures/\`, stores immutable JSON snapshots under \`data/raw/fpl/\`, and upserts current players, teams, gameweeks and fixtures into \`data/fpl.duckdb\`.
+The first ingestion downloads `bootstrap-static/` and `fixtures/`, stores immutable JSON snapshots under `data/raw/fpl/`, and upserts current players, teams, gameweeks and fixtures into `data/fpl.duckdb`.
 
 ## Historical data acquisition
 
@@ -47,69 +47,66 @@ The initial historical source is [Vaastav's public FPL dataset](https://github.c
 
 List the seasons and file coverage currently published by the source:
 
-\`\`\`bash
+```bash
 uv run fpl-forecast historical list-seasons
-\`\`\`
+```
 
-Import only the seasons you explicitly select (repeat \`--season\` to select more than one):
+Import only the seasons you explicitly select (repeat `--season` to select more than one):
 
-\`\`\`bash
+```bash
 uv run fpl-forecast historical import --season 2023-24
 uv run fpl-forecast historical import --season 2022-23 --season 2023-24
-\`\`\`
+```
 
-Raw snapshots are stored under \`data/raw/historical/vaastav-fpl/{season}/{upstream_commit_sha}/\`. Re-running an import against the same upstream commit verifies and reuses identical files; it never overwrites a raw file. A later upstream commit creates a new snapshot.
+Raw snapshots are stored under `data/raw/historical/vaastav-fpl/{season}/{upstream_commit_sha}/`. Re-running an import against the same upstream commit verifies and reuses identical files; it never overwrites a raw file. A later upstream commit creates a new snapshot.
 
-See [historical source coverage, update cadence, licensing caveats and known limitations](docs/data/historical-sources.md) before using or redistributing the data. In particular, the upstream README warns that \`xP\` may be post-match and leak future information into same-gameweek predictions. Keep it out of unshifted pre-deadline features.
+See [historical source coverage, update cadence, licensing caveats and known limitations](docs/data/historical-sources.md) before using or redistributing the data. In particular, the upstream README warns that `xP` may be post-match and leak future information into same-gameweek predictions. Keep it out of unshifted pre-deadline features.
 
 ### Validate an imported season
 
-After loading the fixture-grain statistics, run the validator against the same immutable snapshot and database:
+After loading fixture-grain statistics, run validation against the same immutable snapshot and database:
 
-\`\`\`bash
-uv run fpl-forecast historical validate \\
-  --season 2023-24 \\
-  --snapshot-dir data/raw/historical/vaastav-fpl/2023-24/<upstream-commit-sha> \\
-  --db-path data/fpl.duckdb
-\`\`\`
+```bash
+uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir data/raw/historical/vaastav-fpl/2023-24/<upstream-commit-sha> --db-path data/fpl.duckdb
+```
 
-The validator verifies source-file hashes, compares per-gameweek source and imported row counts, checks required normalized tables, columns and types, detects duplicate keys and broken player/fixture/gameweek/team references, checks fixture/gameweek consistency and broad numeric ranges, and reports null rates for optional statistics. Structural problems fail the command (exit code 1); optional-stat missingness is reported as a warning because coverage varies by season. See [historical data quality checks](docs/data/historical-quality.md).
+The validator verifies source-file hashes, reconciles per-gameweek source and imported row counts, checks required normalized tables, columns and types, detects duplicate keys and broken references, checks fixture/gameweek consistency and broad numeric ranges, and reports optional-stat missingness. Structural problems fail the command (exit code 1); optional-stat missingness is reported as a warning because coverage varies by season. See [historical data quality checks](docs/data/historical-quality.md).
 
 ## Data access
 
-The \`fpl_data.FPLDataService\` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to \`data/fpl.duckdb\`:
+The `fpl_data.FPLDataService` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to `data/fpl.duckdb`:
 
-\`\`\`python
+```python
 from fpl_data import FPLDataService
 
 data = FPLDataService()
 players = data.players()
 next_player = data.player(1)
 fixtures = data.fixtures(gameweek_id=1)
-\`\`\`
+```
 
-Use \`FPLRepository\` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The \`historical_player_gameweek_stats\` view provides summed player-gameweek outcomes and fixture counts without collapsing the underlying facts. Blank gameweeks are registered from header-only gameweek files but are materialized as zero-fixture player-gameweek targets only in the later training-dataset layer (#7). See [historical scheduling semantics](docs/data/historical-scheduling.md).
+Use `FPLRepository` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The `historical_player_gameweek_stats` view provides summed player-gameweek outcomes and fixture counts without collapsing the underlying facts. Blank gameweeks are registered from header-only gameweek files but are materialized as zero-fixture player-gameweek targets only in the later training-dataset layer (#7). See [historical scheduling semantics](docs/data/historical-scheduling.md).
 
 ## CLI
 
-The CLI implementation lives in \`apps/forecast/src/fpl_forecast_app/cli.py\` and uses \`fpl-data\` directly.
+The CLI implementation lives in `apps/forecast/src/fpl_forecast_app/cli.py` and uses `fpl-data` directly.
 
 | Command | Purpose |
 | --- | --- |
-| \`uv run fpl-forecast status\` | Show project/database target |
-| \`uv run fpl-forecast init-db\` | Create the DuckDB schema |
-| \`uv run fpl-forecast ingest\` | Fetch and store current FPL reference data |
-| \`uv run fpl-forecast historical list-seasons\` | List upstream historical seasons and coverage |
-| \`uv run fpl-forecast historical import --season 2023-24\` | Acquire a selected historical season |
-| \`uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir ...\` | Validate a loaded season |
+| `uv run fpl-forecast status` | Show project/database target |
+| `uv run fpl-forecast init-db` | Create the DuckDB schema |
+| `uv run fpl-forecast ingest` | Fetch and store current FPL reference data |
+| `uv run fpl-forecast historical list-seasons` | List upstream historical seasons and coverage |
+| `uv run fpl-forecast historical import --season 2023-24` | Acquire a selected historical season |
+| `uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir ...` | Validate a loaded season |
 
-The root \`fpl-forecast\` console command remains available and delegates to the app CLI. Existing imports from \`fpl_forecast.cli\`, \`fpl_forecast.api\`, \`fpl_forecast.db\` and \`fpl_forecast.ingestion\` remain compatible. The API, database and ingestion implementations live in \`fpl_data\`.
+The root `fpl-forecast` console command remains available and delegates to the app CLI. Existing imports from `fpl_forecast.cli`, `fpl_forecast.api`, `fpl_forecast.db` and `fpl_forecast.ingestion` remain compatible. The API, database and ingestion implementations live in `fpl_data`.
 
 ## Data design
 
 - **Raw:** timestamped JSON snapshots for live FPL data; commit-pinned CSV snapshots for historical source data
 - **Silver:** DuckDB dimensions and fixture-level facts
-- **Audit:** \`ingestion_log\` records live endpoint, collection timestamp, hash, row count and snapshot path; historical manifests record source commit and per-file hashes
+- **Audit:** `ingestion_log` records live endpoint, collection timestamp, hash, row count and snapshot path; historical manifests record source commit and per-file hashes
 - **Snapshots:** player payloads are timestamped so current availability and price are not mistaken for historical facts
 
 Forecast features for gameweek N must only use information available before its deadline; current availability and price must never be backfilled into old feature rows.
@@ -126,40 +123,40 @@ Forecast features for gameweek N must only use information available before its 
 
 ## Development
 
-\`\`\`bash
+```bash
 uv run ruff format .
 uv run ruff check .
 uv run pytest
-\`\`\`
+```
 
-Run \`uv sync --all-packages --dev\` from the repository root to install the root project and all workspace members. CI resolves the uv workspace lockfile, installs all members in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI resolves the uv workspace lockfile, installs all members in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
 
 ## Conversational agent
 
-The LangGraph assistant lives in \`apps/agent\`. It starts with one tool-calling graph and a CLI; the first tool reads a typed overview through \`FPLDataService\`. No production hosting, news search or persistent conversation memory is included yet.
+The LangGraph assistant lives in `apps/agent`. It starts with one tool-calling graph and a CLI; the first tool reads a typed overview through `FPLDataService`. No production hosting, news search or persistent conversation memory is included yet.
 
 Run the deterministic demo without model credentials or network access:
 
-\`\`\`bash
+```bash
 uv run --package fpl-agent-app fpl-agent chat --demo
-\`\`\`
+```
 
-For a hosted OpenAI model, set \`OPENAI_API_KEY\` and configure the provider/model through environment variables (see \`apps/agent/.env.example\`):
+For a hosted OpenAI model, set `OPENAI_API_KEY` and configure the provider/model through environment variables (see `apps/agent/.env.example`):
 
-\`\`\`bash
+```bash
 export OPENAI_API_KEY="your-key"
 export FPL_AGENT_PROVIDER=openai
 export FPL_AGENT_MODEL=gpt-4o-mini
 uv run --package fpl-agent-app fpl-agent chat
-\`\`\`
+```
 
 For a local Ollama model, install the optional integration and configure its model:
 
-\`\`\`bash
+```bash
 uv sync --package fpl-agent-app --extra local
 export FPL_AGENT_PROVIDER=ollama
 export FPL_AGENT_MODEL=llama3.2
 uv run --package fpl-agent-app fpl-agent chat
-\`\`\`
+```
 
-The agent uses \`FPL_DB_PATH\` (default \`data/fpl.duckdb\`) for the shared FPL database. Conversation state is held in process memory for the current CLI session only.
+The agent uses `FPL_DB_PATH` (default `data/fpl.duckdb`) for the shared FPL database. Conversation state is held in process memory for the current CLI session only.

@@ -6,14 +6,11 @@ Run deterministic validation after loading a commit-pinned Vaastav season snapsh
 
 ## Command
 
-\`\`\`bash
-uv run fpl-forecast historical validate \\
-  --season 2023-24 \\
-  --snapshot-dir data/raw/historical/vaastav-fpl/2023-24/<upstream-commit-sha> \\
-  --db-path data/fpl.duckdb
-\`\`\`
+```bash
+uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir data/raw/historical/vaastav-fpl/2023-24/<upstream-commit-sha> --db-path data/fpl.duckdb
+```
 
-The snapshot directory must be the exact acquisition directory containing \`manifest.json\`.
+The snapshot directory must be the exact acquisition directory containing `manifest.json`.
 
 ## Blocking errors
 
@@ -31,14 +28,14 @@ The loader itself rejects malformed CSVs, invalid required values and duplicate 
 
 The report includes missing and total counts plus percentages for every imported statistic field. Optional metrics are often absent in older seasons or only introduced in later seasons; their nulls are therefore descriptive and do not fail validation. A field with more than 50% missing values receives a warning so downstream feature selection can account for its coverage.
 
-A measured zero remains a valid value and is not treated as missing. \`total_points\` is required and is always a blocking check when null.
+A measured zero remains a valid value and is not treated as missing. `total_points` is required and is always a blocking check when null.
 
 ## Row-count reconciliation
 
-Each manifest-listed \`gws/gwN.csv\` is re-hashed before counting its logical CSV records. The validator compares the count with database facts for that exact \`source_file\`, not only a season-wide total. This catches missing imports, accidental omissions and rows from a different snapshot. The loader currently rejects invalid records rather than silently dropping them, so an imported/source count difference is a blocking error.
+Each manifest-listed `gws/gwN.csv` is re-hashed before counting its logical CSV records. The validator compares the count with database facts for that exact `source_file`, not only a season-wide total. This catches missing imports, accidental omissions and rows from a different snapshot. The loader currently rejects invalid records rather than silently dropping them, so an imported/source count difference is a blocking error.
 
 ## Exit status and report
 
-The CLI prints season-level table counts, source/imported fact totals, errors, warnings and a concise missingness summary. It exits with code 0 when no blocking errors are found and code 1 otherwise. The Python API \`fpl_data.validate_historical_dataset(...)\` returns a structured dictionary for CI, notebooks or later service integration.
+The CLI prints season-level table counts, source/imported fact totals, errors, warnings and a concise missingness summary. It exits with code 0 when no blocking errors are found and code 1 otherwise. The Python API `fpl_data.validate_historical_dataset(...)` returns a structured dictionary for CI, notebooks or later service integration.
 
 The checks are deliberately conservative: they verify structural integrity and broad plausibility without encoding assumptions that would incorrectly reject valid historical seasons. New source-specific rules should be added with fixtures and documented severity.

@@ -214,13 +214,15 @@ def validate_historical_dataset(
                 ),
                 (
                     "fixture",
-                    "LEFT JOIN historical_fixtures f ON f.season_fixture_key = s.season_fixture_key "
-                    "AND f.season = s.season WHERE f.season_fixture_key IS NULL",
+                    "LEFT JOIN historical_fixtures f ON f.season_fixture_key = "
+                    "s.season_fixture_key AND f.season = s.season "
+                    "WHERE f.season_fixture_key IS NULL",
                 ),
                 (
                     "gameweek",
-                    "LEFT JOIN historical_gameweeks g ON g.season_gameweek_key = s.season_gameweek_key "
-                    "AND g.season = s.season WHERE g.season_gameweek_key IS NULL",
+                    "LEFT JOIN historical_gameweeks g ON g.season_gameweek_key = "
+                    "s.season_gameweek_key AND g.season = s.season "
+                    "WHERE g.season_gameweek_key IS NULL",
                 ),
                 (
                     "team",
@@ -257,7 +259,8 @@ def validate_historical_dataset(
             if mismatch:
                 errors.append(
                     _issue(
-                        f"{mismatch} player-fixture row(s) disagree with fixture gameweek metadata.",
+                        f"{mismatch} player-fixture row(s) disagree with "
+                        "fixture gameweek metadata.",
                         code="fixture_gameweek_mismatch",
                     )
                 )
@@ -340,7 +343,8 @@ def validate_historical_dataset(
     if extra_files:
         errors.append(
             _issue(
-                f"Database contains rows from files absent in this snapshot: {', '.join(extra_files)}.",
+                "Database contains rows from files absent in this snapshot: "
+                f"{', '.join(extra_files)}.",
                 code="unexpected_source_files",
             )
         )
