@@ -24,11 +24,12 @@ build-backend = "hatchling.build"
 packages = ["src/fpl_forecast"]
 
 [tool.uv.workspace]
-members = ["packages/fpl-data", "apps/forecast"]
+members = ["packages/fpl-data", "apps/forecast", "apps/agent"]
 
 [tool.uv.sources]
 fpl-data = { workspace = true }
 fpl-forecast-app = { workspace = true }
+fpl-agent-app = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -38,8 +39,8 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["fpl_data", "fpl_forecast", "fpl_forecast_app"]
+known-first-party = ["fpl_data", "fpl_forecast", "fpl_forecast_app", "fpl_agent_app"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/fpl-data/tests", "apps/forecast/tests"]
-pythonpath = ["src", "packages/fpl-data/src", "apps/forecast/src"]
+testpaths = ["packages/fpl-data/tests", "apps/forecast/tests", "apps/agent/tests"]
+pythonpath = ["src", "packages/fpl-data/src", "apps/forecast/src", "apps/agent/src"]

@@ -8,14 +8,14 @@
 
 Keep the existing root project, `fpl-point-forecast`, as an installable project and as the uv workspace root. It retains the public `fpl-forecast` console command and legacy `fpl_forecast` import package as compatibility entry points. The command implementation now belongs to `apps/forecast`.
 
-Declare two initial workspace members:
+The initial workspace had two members; ADR 0005 subsequently added the agent app. The current workspace members are:
 
 - `packages/fpl-data` — shared API, ingestion, persistence and typed data access.
 - `apps/forecast` — forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
 
 The forecast application depends on `fpl-data` through an explicit uv workspace source. The root project also depends on the forecast app so its compatibility console script can delegate to the app implementation.
 
-Do not add `apps/agent` yet. It becomes a workspace member when the agent application is introduced in its own issue. Do not create speculative analytics/domain packages.
+Do not create speculative analytics/domain packages. The agent application is implemented separately under `apps/agent` and consumes the shared data package.
 
 ## Compatibility and tooling
 

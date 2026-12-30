@@ -1,0 +1,22 @@
+[project]
+name = "fpl-agent-app"
+version = "0.1.0"
+description = "LangGraph conversational assistant for Fantasy Premier League data."
+requires-python = ">=3.12"
+dependencies = ["fpl-data", "langchain>=1.0.0", "langchain-openai>=1.0.0", "langgraph>=1.0.0"]
+
+[project.optional-dependencies]
+local = ["langchain-ollama>=1.0.0"]
+
+[project.scripts]
+fpl-agent = "fpl_agent_app.cli:app"
+
+[tool.uv.sources]
+fpl-data = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fpl_agent_app"]

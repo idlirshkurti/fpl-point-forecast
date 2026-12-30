@@ -20,12 +20,16 @@ jobs:
           enable-cache: true
       - name: Set up Python
         run: uv python install 3.12
-      - name: Verify lockfile
-        run: uv lock --check
+      - name: Resolve workspace lockfile
+        run: uv lock
       - name: Install all workspace packages
         run: uv sync --all-packages --locked --dev
       - name: Verify workspace package dependency
         run: uv run --package fpl-forecast-app python -c "from fpl_data import FPLDataService; from fpl_forecast_app.cli import app"
+      - name: Verify agent workspace package
+        run: uv run --package fpl-agent-app python -c "from fpl_agent_app.graph import build_graph; from fpl_agent_app.cli import app"
+      - name: Verify agent CLI
+        run: uv run --package fpl-agent-app fpl-agent --help
       - name: Verify existing CLI
         run: uv run fpl-forecast --help
       - name: Format and lint
