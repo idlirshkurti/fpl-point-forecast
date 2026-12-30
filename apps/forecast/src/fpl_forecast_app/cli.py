@@ -5,11 +5,31 @@ fpl-forecast console script delegates here for backwards compatibility.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import typer
 
-from fpl_data import DEFAULT_DB_PATH, ingest_current_data, initialize_database
+from fpl_data import (
+    DEFAULT_DB_PATH,
+    DEFAULT_HISTORICAL_RAW_DIR,
+    VaastavHistoricalImporter,
+    ingest_current_data,
+    initialize_database,
+)
 
 app = typer.Typer(help="Fantasy Premier League forecasting tools.")
+historical_app = typer.Typer(help="Acquire historical FPL season data.")
+app.add_typer(historical_app, name="historical")
+SEASON_OPTION = typer.Option(
+    ...,
+    "--season",
+    help="Season to import (repeat the option to select multiple seasons, e.g. 2023-24).",
+)
+OUTPUT_DIR_OPTION = typer.Option(
+    DEFAULT_HISTORICAL_RAW_DIR,
+    "--output-dir",
+    help="Directory for immutable raw snapshots.",
+)
 
 
 @app.command()
@@ -32,6 +52,36 @@ def ingest() -> None:
     typer.echo("Ingestion complete:")
     for name, count in counts.items():
         typer.echo(f"  {name}: {count}")
+
+
+@historical_app.command("list-seasons")
+def historical_list_seasons() -> None:
+    """List seasons available from the Vaastav historical dataset."""
+    with VaastavHistoricalImporter() as importer:
+        seasons = importer.list_seasons()
+    typer.echo("Season  Gameweeks  Fixtures file  Teams file")
+    for season in seasons:
+        fixtures = "yes" if season.has_fixtures else "no"
+        teams = "yes" if season.has_teams else "no"
+        typer.echo(
+            f"{season.season:<8} {season.gameweek_file_count:<10} "
+            f"{fixtures:<14} {teams}"
+        )
+
+
+@historical_app.command("import")
+def historical_import(
+    season: list[str] = SEASON_OPTION,
+    output_dir: Path = OUTPUT_DIR_OPTION,
+) -> None:
+    """Download selected seasons from Vaastav's public GitHub dataset."""
+    with VaastavHistoricalImporter() as importer:
+        result = importer.import_seasons(season, output_dir=output_dir)
+    typer.echo("Historical acquisition complete:")
+    for item in result["seasons"]:
+        typer.echo(f"  {item['season']}: {item['files']} files -> {item['manifest']}")
+    typer.echo(f"  downloaded: {result['files_downloaded']}")
+    typer.echo(f"  reused: {result['files_reused']}")
 
 
 if __name__ == "__main__":

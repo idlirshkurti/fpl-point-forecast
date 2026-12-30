@@ -45,3 +45,11 @@ def test_ingest_reports_collection_counts(monkeypatch) -> None:
     assert "players: 10" in result.output
     assert "teams: 20" in result.output
     assert "fixtures: 30" in result.output
+
+
+def test_historical_commands_are_registered() -> None:
+    result = runner.invoke(cli.app, ["historical", "--help"])
+
+    assert result.exit_code == 0
+    assert "list-seasons" in result.output
+    assert "import" in result.output
