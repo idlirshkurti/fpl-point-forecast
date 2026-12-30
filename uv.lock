@@ -434,10 +434,29 @@ version = "0.1.0"
 source = { editable = "apps/forecast" }
 dependencies = [
     { name = "fpl-data" },
+    { name = "typer" },
+]
+
+[package.optional-dependencies]
+model = [
+    { name = "lightgbm" },
+    { name = "scikit-learn" },
+]
+viz = [
+    { name = "matplotlib" },
+    { name = "plotly" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fpl-data", editable = "packages/fpl-data" }]
+requires-dist = [
+    { name = "fpl-data", editable = "packages/fpl-data" },
+    { name = "lightgbm", marker = "extra == 'model'", specifier = ">=4.5.0" },
+    { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.10.0" },
+    { name = "plotly", marker = "extra == 'viz'", specifier = ">=6.0.0" },
+    { name = "scikit-learn", marker = "extra == 'model'", specifier = ">=1.6.0" },
+    { name = "typer", specifier = ">=0.15.1" },
+]
+provides-extras = ["model", "viz"]
 
 [[package]]
 name = "fpl-point-forecast"
@@ -446,6 +465,7 @@ source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "fpl-data" },
+    { name = "fpl-forecast-app" },
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -474,6 +494,7 @@ dev = [
 requires-dist = [
     { name = "duckdb", specifier = ">=1.1.3" },
     { name = "fpl-data", editable = "packages/fpl-data" },
+    { name = "fpl-forecast-app", editable = "apps/forecast" },
     { name = "httpx", specifier = ">=0.27.2" },
     { name = "lightgbm", marker = "extra == 'model'", specifier = ">=4.5.0" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.10.0" },
