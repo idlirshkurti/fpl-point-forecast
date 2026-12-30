@@ -40,11 +40,12 @@ the intended MotherDuck organization and region before configuring the app.
 Do not reuse an unrelated database: the schema initializer creates FPL tables
 and the historical aggregate view in the selected database.
 
-MotherDuck region is an organization/account-level setting rather than a
-per-database option in `CREATE DATABASE`. Confirm that the connected
-organization is provisioned in the intended EU region (AWS `eu-central-1`,
-Frankfurt) before creating the project database. The application cannot move
-an existing organization or database between regions.
+MotherDuck's `CREATE DATABASE` syntax does not expose a per-database region
+argument. Region selection appears to be handled at the organization/account
+level, but this connection does not expose the current region. Confirm that
+the connected organization is provisioned in the intended EU region (AWS
+`eu-central-1`, Frankfurt) before creating the project database. The
+application cannot move an existing organization or database between regions.
 
 After the database exists, initialize its schema from an environment configured
 for MotherDuck:
