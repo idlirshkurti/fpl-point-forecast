@@ -3,7 +3,7 @@ name = "fpl-agent-app"
 version = "0.1.0"
 description = "LangGraph conversational assistant for Fantasy Premier League data."
 requires-python = ">=3.12"
-dependencies = ["fpl-data", "langchain>=1.0.0", "langchain-openai>=1.0.0", "langgraph>=1.0.0"]
+dependencies = ["fpl-data", "langchain>=1.0.0", "langchain-openai>=1.0.0", "langgraph>=1.0.0", "typer>=0.15.1"]
 
 [project.optional-dependencies]
 local = ["langchain-ollama>=1.0.0"]
