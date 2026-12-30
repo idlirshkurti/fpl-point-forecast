@@ -21,6 +21,7 @@ from fpl_data.normalization import (
     normalize_player,
     normalize_team,
 )
+from fpl_data.quality import validate_historical_dataset
 from fpl_data.repositories import FPLRepository
 from fpl_data.service import FPLDataService
 
@@ -47,4 +48,5 @@ __all__ = [
     "normalize_player",
     "normalize_team",
     "save_snapshot",
+    "validate_historical_dataset",
 ]

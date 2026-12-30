@@ -62,6 +62,16 @@ Raw snapshots are stored under `data/raw/historical/vaastav-fpl/{season}/{upstre
 
 See [historical source coverage, update cadence, licensing caveats and known limitations](docs/data/historical-sources.md) before using or redistributing the data. In particular, the upstream README warns that `xP` may be post-match and leak future information into same-gameweek predictions. Keep it out of unshifted pre-deadline features.
 
+### Validate an imported season
+
+After loading fixture-grain statistics, run validation against the same immutable snapshot and database:
+
+```bash
+uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir data/raw/historical/vaastav-fpl/2023-24/<upstream-commit-sha> --db-path data/fpl.duckdb
+```
+
+The validator verifies source-file hashes, reconciles per-gameweek source and imported row counts, checks required normalized tables, columns and types, detects duplicate keys and broken references, checks fixture/gameweek consistency and broad numeric ranges, and reports optional-stat missingness. Structural problems fail the command (exit code 1); optional-stat missingness is reported as a warning because coverage varies by season. See [historical data quality checks](docs/data/historical-quality.md).
+
 ## Data access
 
 The `fpl_data.FPLDataService` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to `data/fpl.duckdb`:
@@ -88,6 +98,7 @@ The CLI implementation lives in `apps/forecast/src/fpl_forecast_app/cli.py` and 
 | `uv run fpl-forecast ingest` | Fetch and store current FPL reference data |
 | `uv run fpl-forecast historical list-seasons` | List upstream historical seasons and coverage |
 | `uv run fpl-forecast historical import --season 2023-24` | Acquire a selected historical season |
+| `uv run fpl-forecast historical validate --season 2023-24 --snapshot-dir ...` | Validate a loaded season |
 
 The root `fpl-forecast` console command remains available and delegates to the app CLI. Existing imports from `fpl_forecast.cli`, `fpl_forecast.api`, `fpl_forecast.db` and `fpl_forecast.ingestion` remain compatible. The API, database and ingestion implementations live in `fpl_data`.
 
