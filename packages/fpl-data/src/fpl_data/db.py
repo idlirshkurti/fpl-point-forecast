@@ -1,7 +1,10 @@
 """DuckDB connection and schema management."""
 from __future__ import annotations
 
+import os
+import re
 from pathlib import Path
+from urllib.parse import quote
 
 import duckdb
 
@@ -256,16 +259,75 @@ GROUP BY season, season_player_key, source_player_id, season_gameweek_key, sourc
 """
 
 
-def connect_database(path: str | Path = DEFAULT_DB_PATH) -> duckdb.DuckDBPyConnection:
-    """Open the project database, creating its parent directory if necessary."""
+class DatabaseConfigurationError(ValueError):
+    """Raised when database backend configuration is incomplete or invalid."""
+
+
+class MotherDuckConnectionError(RuntimeError):
+    """Raised when a configured MotherDuck database cannot be opened."""
+
+
+def connect_database(
+    path: str | Path = DEFAULT_DB_PATH,
+    *,
+    backend: str | None = None,
+) -> duckdb.DuckDBPyConnection:
+    """Open the configured database, preserving explicit local DuckDB paths.
+
+    The default path follows FPL_DB_BACKEND. A non-default path is treated as an
+    explicit local DuckDB target unless the caller passes backend="motherduck".
+    """
     db_path = Path(path)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    return duckdb.connect(str(db_path))
+    selected_backend = backend
+    if selected_backend is None:
+        selected_backend = os.getenv("FPL_DB_BACKEND", "duckdb")
+        if db_path != DEFAULT_DB_PATH:
+            selected_backend = "duckdb"
+    selected_backend = selected_backend.strip().lower()
+
+    if selected_backend in {"duckdb", "local"}:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        return duckdb.connect(str(db_path))
+
+    if selected_backend != "motherduck":
+        raise DatabaseConfigurationError(
+            "FPL_DB_BACKEND must be 'duckdb' or 'motherduck'."
+        )
+
+    database = os.getenv("FPL_MOTHERDUCK_DATABASE", "").strip()
+    token = os.getenv("MOTHERDUCK_TOKEN", "").strip()
+    if not database:
+        raise DatabaseConfigurationError(
+            "FPL_MOTHERDUCK_DATABASE is required when FPL_DB_BACKEND=motherduck."
+        )
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", database):
+        raise DatabaseConfigurationError(
+            "FPL_MOTHERDUCK_DATABASE must be a simple database identifier."
+        )
+    if not token:
+        raise DatabaseConfigurationError(
+            "MOTHERDUCK_TOKEN is required when FPL_DB_BACKEND=motherduck."
+        )
+
+    # MotherDuck documents token authentication through the connection URL.
+    # URL-encode the secret and never include the DSN in logs or raised errors.
+    dsn = f"md:{database}?motherduck_token={quote(token, safe='')}"
+    try:
+        return duckdb.connect(dsn)
+    except Exception:
+        raise MotherDuckConnectionError(
+            "Could not connect to the configured MotherDuck database. "
+            "Check the database name, token permissions and network access."
+        ) from None
 
 
-def initialize_database(path: str | Path = DEFAULT_DB_PATH) -> None:
+def initialize_database(
+    path: str | Path = DEFAULT_DB_PATH,
+    *,
+    backend: str | None = None,
+) -> None:
     """Create all project tables if they do not already exist."""
-    with connect_database(path) as connection:
+    with connect_database(path, backend=backend) as connection:
         connection.execute(SCHEMA)
         # Issue #3 originally required a numeric source team ID. Some early Vaastav
         # seasons do not publish teams.csv; their team names remain season-scoped keys.

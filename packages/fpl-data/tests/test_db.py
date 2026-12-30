@@ -56,3 +56,54 @@ def test_initialize_database_migrates_existing_historical_team_table(tmp_path):
             """
         ).fetchone()[0]
     assert nullable == "YES"
+
+
+
+def test_explicit_database_path_remains_local_when_motherduck_is_configured(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("FPL_DB_BACKEND", "motherduck")
+    monkeypatch.setenv("FPL_MOTHERDUCK_DATABASE", "fpl_platform")
+    monkeypatch.setenv("MOTHERDUCK_TOKEN", "not-a-real-token")
+    path = tmp_path / "explicit-local.duckdb"
+
+    with connect_database(path) as connection:
+        assert connection.execute("SELECT 42").fetchone() == (42,)
+
+
+def test_motherduck_requires_database_and_token(monkeypatch):
+    import pytest
+
+    from fpl_data.db import DatabaseConfigurationError
+
+    monkeypatch.setenv("FPL_DB_BACKEND", "motherduck")
+    monkeypatch.delenv("FPL_MOTHERDUCK_DATABASE", raising=False)
+    monkeypatch.delenv("MOTHERDUCK_TOKEN", raising=False)
+
+    with pytest.raises(DatabaseConfigurationError, match="FPL_MOTHERDUCK_DATABASE"):
+        connect_database()
+
+    monkeypatch.setenv("FPL_MOTHERDUCK_DATABASE", "fpl_platform")
+    with pytest.raises(DatabaseConfigurationError, match="MOTHERDUCK_TOKEN"):
+        connect_database()
+
+
+def test_motherduck_connection_uses_encoded_environment_token(monkeypatch):
+    import fpl_data.db as db_module
+
+    captured = []
+    sentinel = object()
+
+    def fake_connect(dsn):
+        captured.append(dsn)
+        return sentinel
+
+    monkeypatch.setattr(db_module.duckdb, "connect", fake_connect)
+    monkeypatch.setenv("FPL_DB_BACKEND", "motherduck")
+    monkeypatch.setenv("FPL_MOTHERDUCK_DATABASE", "fpl_platform")
+    monkeypatch.setenv("MOTHERDUCK_TOKEN", "token/with?reserved&characters")
+
+    assert connect_database() is sentinel
+    assert captured == [
+        "md:fpl_platform?motherduck_token=token%2Fwith%3Freserved%26characters"
+    ]

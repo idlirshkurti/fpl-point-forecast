@@ -86,6 +86,12 @@ The command writes `historical_training_dataset` to DuckDB. Its cutoff is explic
 
 The `fpl_data.FPLDataService` facade exposes typed methods for players, teams, gameweeks, fixtures and player-fixture statistics. It accepts a configurable DuckDB path and defaults to `data/fpl.duckdb`:
 
+To use MotherDuck for the online service, set `FPL_DB_BACKEND=motherduck`,
+`FPL_MOTHERDUCK_DATABASE` and the secret `MOTHERDUCK_TOKEN`. Local DuckDB
+remains the default, and explicit non-default database paths continue to use
+local files. See [MotherDuck backend setup, integration tests and operational
+guardrails](docs/data/motherduck.md).
+
 ```python
 from fpl_data import FPLDataService
 
