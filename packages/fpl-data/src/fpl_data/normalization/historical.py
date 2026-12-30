@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, Mapping
+from typing import Literal
 
 
 _SEASON_PATTERN = re.compile(r"^(?P<start>\d{4})-(?P<end>\d{2})$")
@@ -121,7 +122,11 @@ def normalize_player(
     web_name = _optional_text(record.get("web_name"))
     full_name = " ".join(part for part in (first_name, second_name) if part) or web_name
     team_value = record.get("team", record.get("team_id"))
-    team_id = None if team_value in (None, "") else _source_id(team_value, field="team source id")
+    team_id = (
+        None
+        if team_value in (None, "")
+        else _source_id(team_value, field="team source id")
+    )
     return HistoricalPlayer(
         season_player_key=f"player:{season}:{player_id}",
         season=season,

@@ -46,7 +46,10 @@ def test_player_identity_does_not_depend_on_name_or_team() -> None:
 
 
 def test_team_renames_remain_distinct_until_explicitly_mapped() -> None:
-    old = normalize_team({"id": 5, "name": "Old Town FC", "short_name": "OTF"}, season="2022-23")
+    old = normalize_team(
+        {"id": 5, "name": "Old Town FC", "short_name": "OTF"},
+        season="2022-23",
+    )
     renamed = normalize_team(
         {"id": 5, "name": "New Town FC", "short_name": "NTF"},
         season="2023-24",
