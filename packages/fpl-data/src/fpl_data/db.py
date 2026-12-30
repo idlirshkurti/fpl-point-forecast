@@ -209,6 +209,50 @@ CREATE TABLE IF NOT EXISTS historical_player_fixture_stats (
     source_record_json JSON NOT NULL,
     PRIMARY KEY (season_player_key, season_fixture_key)
 );
+
+-- Fixture facts remain atomic. This view provides additive player-gameweek totals;
+-- blank gameweeks intentionally have no rows here and are materialized by #7.
+CREATE OR REPLACE VIEW historical_player_gameweek_stats AS
+SELECT
+    season,
+    season_player_key,
+    source_player_id,
+    season_gameweek_key,
+    source_gameweek_id,
+    COUNT(*) AS fixture_count,
+    SUM(total_points) AS total_points,
+    SUM(minutes) AS minutes,
+    SUM(goals_scored) AS goals_scored,
+    SUM(assists) AS assists,
+    SUM(clean_sheets) AS clean_sheets,
+    SUM(bonus) AS bonus,
+    SUM(bps) AS bps,
+    SUM(yellow_cards) AS yellow_cards,
+    SUM(red_cards) AS red_cards,
+    SUM(saves) AS saves,
+    SUM(penalties_saved) AS penalties_saved,
+    SUM(penalties_missed) AS penalties_missed,
+    SUM(own_goals) AS own_goals,
+    SUM(goals_conceded) AS goals_conceded,
+    SUM(starts) AS starts,
+    SUM(transfers_balance) AS transfers_balance,
+    SUM(transfers_in) AS transfers_in,
+    SUM(transfers_out) AS transfers_out,
+    SUM(tackles) AS tackles,
+    SUM(recoveries) AS recoveries,
+    SUM(clearances_blocks_interceptions) AS clearances_blocks_interceptions,
+    SUM(defensive_contribution) AS defensive_contribution,
+    SUM(expected_goals) AS expected_goals,
+    SUM(expected_assists) AS expected_assists,
+    SUM(expected_goal_involvements) AS expected_goal_involvements,
+    SUM(expected_goals_conceded) AS expected_goals_conceded,
+    SUM(creativity) AS creativity,
+    SUM(influence) AS influence,
+    SUM(threat) AS threat,
+    SUM(ict_index) AS ict_index,
+    SUM(xP) AS xP
+FROM historical_player_fixture_stats
+GROUP BY season, season_player_key, source_player_id, season_gameweek_key, source_gameweek_id;
 """
 
 

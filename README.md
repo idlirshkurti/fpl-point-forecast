@@ -75,7 +75,7 @@ next_player = data.player(1)
 fixtures = data.fixtures(gameweek_id=1)
 ```
 
-Use `FPLRepository` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The schema is preserved; the extraction does not introduce a database migration.
+Use `FPLRepository` directly when repository-level access is preferred. The historical fact table is player-fixture grain so double gameweeks remain distinct. The `historical_player_gameweek_stats` view provides summed player-gameweek outcomes and fixture counts without collapsing the underlying facts. Blank gameweeks are registered from header-only gameweek files but are materialized as zero-fixture player-gameweek targets only in the later training-dataset layer (#7). See [historical scheduling semantics](docs/data/historical-scheduling.md).
 
 ## CLI
 
