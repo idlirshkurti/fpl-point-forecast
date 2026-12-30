@@ -15,6 +15,7 @@ from fpl_data import (
     VaastavHistoricalImporter,
     ingest_current_data,
     initialize_database,
+    load_historical_player_fixture_stats,
 )
 
 app = typer.Typer(help="Fantasy Premier League forecasting tools.")
@@ -29,6 +30,21 @@ OUTPUT_DIR_OPTION = typer.Option(
     DEFAULT_HISTORICAL_RAW_DIR,
     "--output-dir",
     help="Directory for immutable raw snapshots.",
+)
+SNAPSHOT_DIR_OPTION = typer.Option(
+    ...,
+    "--snapshot-dir",
+    help="Exact commit-pinned season directory containing manifest.json.",
+)
+DB_PATH_OPTION = typer.Option(
+    DEFAULT_DB_PATH,
+    "--db-path",
+    help="DuckDB database path.",
+)
+SINGLE_SEASON_OPTION = typer.Option(
+    ...,
+    "--season",
+    help="Historical season to load (e.g. 2023-24).",
 )
 
 
@@ -82,6 +98,25 @@ def historical_import(
         typer.echo(f"  {item['season']}: {item['files']} files -> {item['manifest']}")
     typer.echo(f"  downloaded: {result['files_downloaded']}")
     typer.echo(f"  reused: {result['files_reused']}")
+
+
+@historical_app.command("load-stats")
+def historical_load_stats(
+    season: str = SINGLE_SEASON_OPTION,
+    snapshot_dir: Path = SNAPSHOT_DIR_OPTION,
+    db_path: Path = DB_PATH_OPTION,
+) -> None:
+    """Load fixture-grain player statistics from an acquired historical snapshot."""
+    result = load_historical_player_fixture_stats(
+        snapshot_dir,
+        season=season,
+        db_path=db_path,
+    )
+    typer.echo("Historical fixture statistics loaded:")
+    for name in ("season", "players", "teams", "fixtures", "records", "raw_files"):
+        typer.echo(f"  {name}: {result[name]}")
+    typer.echo(f"  source commit: {result['source_commit']}")
+    typer.echo(f"  database: {result['database']}")
 
 
 if __name__ == "__main__":
