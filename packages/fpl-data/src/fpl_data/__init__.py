@@ -8,6 +8,16 @@ from fpl_data.ingestion import (
     VaastavHistoricalImporter,
     ingest_current_data,
 )
+from fpl_data.normalization import (
+    HistoricalGameweek,
+    HistoricalIdentityError,
+    HistoricalIdentityMapping,
+    HistoricalPlayer,
+    HistoricalTeam,
+    normalize_gameweek,
+    normalize_player,
+    normalize_team,
+)
 from fpl_data.repositories import FPLRepository
 from fpl_data.service import FPLDataService
 
@@ -18,9 +28,17 @@ __all__ = [
     "FPLDataService",
     "FPLRepository",
     "HistoricalDataError",
+    "HistoricalGameweek",
+    "HistoricalIdentityError",
+    "HistoricalIdentityMapping",
+    "HistoricalPlayer",
+    "HistoricalTeam",
     "VaastavHistoricalImporter",
     "connect_database",
     "ingest_current_data",
     "initialize_database",
+    "normalize_gameweek",
+    "normalize_player",
+    "normalize_team",
     "save_snapshot",
 ]
