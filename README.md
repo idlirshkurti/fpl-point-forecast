@@ -20,7 +20,7 @@ This repository is a uv workspace monorepo:
 
 The forecast and agent applications consume the shared data layer; neither duplicates API, database or ingestion logic. LangChain/LangGraph dependencies are isolated to `apps/agent` and are not included in the data or forecast packages.
 
-See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md), [ADR 0003](docs/architecture/0003-fpl-data-extraction.md) [ADR 0004](docs/architecture/0004-forecast-app-migration.md) and [ADR 0005](docs/architecture/0005-agent-app.md).
+See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md), [ADR 0003](docs/architecture/0003-fpl-data-extraction.md), [ADR 0004](docs/architecture/0004-forecast-app-migration.md) and [ADR 0005](docs/architecture/0005-agent-app.md).
 
 ## Quick start
 
