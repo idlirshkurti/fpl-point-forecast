@@ -181,10 +181,17 @@ class VaastavHistoricalImporter:
             text = content.decode("utf-8-sig")
             reader = csv.reader(io.StringIO(text))
             header = next(reader, None)
+            rows = list(reader)
         except (UnicodeDecodeError, csv.Error) as exc:
             raise HistoricalDataError(f"Malformed CSV file: {path}") from exc
         if not header or any(not column.strip() for column in header):
             raise HistoricalDataError(f"CSV file has an empty or invalid header: {path}")
+        for row_number, row in enumerate(rows, start=2):
+            if row and len(row) != len(header):
+                raise HistoricalDataError(
+                    f"Malformed CSV row {row_number} in {path}: "
+                    f"expected {len(header)} columns, found {len(row)}"
+                )
         columns = set(header)
         if path == "cleaned_players.csv" and "total_points" not in columns:
             raise HistoricalDataError(f"cleaned_players.csv has no total_points column for {path}")
