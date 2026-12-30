@@ -21,6 +21,7 @@ def write_snapshot(
     gameweek_files: dict[str, str] | None = None,
     include_teams: bool = True,
     include_fixtures: bool = True,
+    fixtures_content: str | None = None,
 ):
     files = {
         "gws/gw1.csv": (
@@ -37,7 +38,7 @@ def write_snapshot(
             "id,name,short_name\n1,Alpha FC,ALP\n2,Beta FC,BET\n3,Gamma FC,GAM\n"
         )
     if include_fixtures:
-        files["fixtures.csv"] = (
+        files["fixtures.csv"] = fixtures_content or (
             "id,event,team_h,team_a,kickoff_time,started,finished,team_h_score,team_a_score\n"
             "100,1,1,2,2023-08-12T14:00:00Z,True,True,1,0\n"
             "101,1,3,1,2023-08-13T16:30:00Z,True,True,0,2\n"
@@ -242,5 +243,106 @@ def test_snapshot_season_must_match_requested_season(tmp_path) -> None:
         load_historical_player_fixture_stats(
             snapshot,
             season="2022-23",
+            db_path=tmp_path / "fpl.duckdb",
+        )
+
+
+
+def test_player_gameweek_view_aggregates_double_gameweek_without_losing_fixture_grain(
+    tmp_path,
+) -> None:
+    snapshot = write_snapshot(tmp_path / "snapshot")
+    db_path = tmp_path / "fpl.duckdb"
+
+    load_historical_player_fixture_stats(snapshot, season="2023-24", db_path=db_path)
+
+    with connect_database(db_path) as connection:
+        aggregate = connection.execute(
+            """
+            SELECT fixture_count, total_points, minutes, goals_scored, expected_goals
+            FROM historical_player_gameweek_stats
+            WHERE season_player_key = 'player:2023-24:10'
+              AND source_gameweek_id = 1
+            """
+        ).fetchone()
+        fixture_count = connection.execute(
+            """
+            SELECT COUNT(*) FROM historical_player_fixture_stats
+            WHERE season_player_key = 'player:2023-24:10'
+              AND source_gameweek_id = 1
+            """
+        ).fetchone()[0]
+
+    assert aggregate == (2, 7, 90, 1, pytest.approx(0.45))
+    assert fixture_count == 2
+
+
+def test_blank_gameweek_and_postponed_fixture_are_preserved_without_synthetic_facts(
+    tmp_path,
+) -> None:
+    header = "element,fixture,round,name,team,opponent_team,was_home,total_points\n"
+    snapshot = write_snapshot(
+        tmp_path / "snapshot",
+        gameweek_files={
+            "gws/gw1.csv": header + "10,100,1,Player One,Alpha FC,2,True,2\n",
+            "gws/gw2.csv": header,
+            "gws/gw3.csv": header + "10,101,3,Player One,Alpha FC,3,True,5\n",
+        },
+        fixtures_content=(
+            "id,event,team_h,team_a,kickoff_time,started,finished,team_h_score,team_a_score\n"
+            "100,1,1,2,2023-08-12T14:00:00Z,True,True,1,0\n"
+            "101,3,3,1,2023-08-13T16:30:00Z,True,True,0,2\n"
+            "102,,,,,,, ,\n"
+        ),
+    )
+    db_path = tmp_path / "fpl.duckdb"
+
+    load_historical_player_fixture_stats(snapshot, season="2023-24", db_path=db_path)
+
+    with connect_database(db_path) as connection:
+        gameweeks = connection.execute(
+            "SELECT source_gameweek_id FROM historical_gameweeks ORDER BY source_gameweek_id"
+        ).fetchall()
+        fixtures = connection.execute(
+            """
+            SELECT source_fixture_id, source_gameweek_id
+            FROM historical_fixtures
+            ORDER BY source_fixture_id
+            """
+        ).fetchall()
+        facts = connection.execute(
+            """
+            SELECT source_fixture_id, source_gameweek_id
+            FROM historical_player_fixture_stats
+            ORDER BY source_fixture_id
+            """
+        ).fetchall()
+        blank_week_rows = connection.execute(
+            """
+            SELECT COUNT(*) FROM historical_player_gameweek_stats
+            WHERE source_gameweek_id = 2
+            """
+        ).fetchone()[0]
+
+    assert gameweeks == [(1,), (2,), (3,)]
+    assert fixtures == [(100, 1), (101, 3), (102, None)]
+    assert facts == [(100, 1), (101, 3)]
+    assert blank_week_rows == 0
+
+
+def test_fixture_event_and_row_round_disagreement_fails_explicitly(tmp_path) -> None:
+    snapshot = write_snapshot(
+        tmp_path / "snapshot",
+        fixtures_content=(
+            "id,event,team_h,team_a,kickoff_time,started,finished,team_h_score,team_a_score\n"
+            "100,2,1,2,2023-08-12T14:00:00Z,True,True,1,0\n"
+            "101,1,3,1,2023-08-13T16:30:00Z,True,True,0,2\n"
+        ),
+    )
+
+    with pytest.raises(HistoricalFixtureStatsError, match="does not match file gameweek"):
+        load_historical_player_fixture_stats(
+            snapshot,
+            season="2023-24",
             db_path=tmp_path / "fpl.duckdb",
         )
