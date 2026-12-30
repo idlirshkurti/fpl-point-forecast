@@ -9,6 +9,8 @@ from pathlib import Path
 
 import typer
 
+from fpl_forecast_app.dataset import build_historical_training_dataset
+
 from fpl_data import (
     DEFAULT_DB_PATH,
     DEFAULT_HISTORICAL_RAW_DIR,
@@ -118,6 +120,25 @@ def historical_load_stats(
         typer.echo(f"  {name}: {result[name]}")
     typer.echo(f"  source commit: {result['source_commit']}")
     typer.echo(f"  database: {result['database']}")
+
+
+
+@historical_app.command("build-dataset")
+def historical_build_dataset(db_path: Path = DB_PATH_OPTION) -> None:
+    """Build a reproducible point-in-time historical training dataset."""
+    report = build_historical_training_dataset(db_path=db_path)
+    typer.echo(f"Historical training dataset built: {report['rows']} rows")
+    typer.echo(f"  table: {report['dataset_table']}")
+    typer.echo(f"  seasons: {', '.join(report['seasons'])}")
+    typer.echo(f"  prediction gameweeks: {report['gameweeks']}")
+    for split, count in sorted(report["rows_by_split"].items()):
+        typer.echo(f"  {split}: {count}")
+    typer.echo(f"  cutoff: {report['cutoff_method']}")
+    if report["skipped_seasons_without_completed_fixtures"]:
+        typer.echo(
+            "  skipped seasons without completed fixture metadata: "
+            + ", ".join(report["skipped_seasons_without_completed_fixtures"])
+        )
 
 
 @historical_app.command("validate")
