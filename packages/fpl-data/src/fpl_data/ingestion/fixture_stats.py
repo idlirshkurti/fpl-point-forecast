@@ -23,7 +23,7 @@ from fpl_data.normalization.historical import (
     normalize_team,
 )
 
-_GAMEWEEK_FILE = re.compile(r"^gws/gw\d+\.csv$")
+_GAMEWEEK_FILE = re.compile(r"^gws/gw(?P<gameweek>\d+)\.csv$")
 _INT_FIELDS = {
     "minutes",
     "total_points",
@@ -316,15 +316,36 @@ def load_historical_player_fixture_stats(
             player_id = _parse_int(row.get("element"), field="element", required=True)
             fixture_id = _parse_int(row.get("fixture"), field="fixture", required=True)
             _parse_int(row.get("total_points"), field="total_points", required=True)
-            gameweek_id = _parse_int(row.get("round"), field="round")
+            gameweek_match = _GAMEWEEK_FILE.fullmatch(relative_path)
+            assert gameweek_match is not None
+            file_gameweek_id = int(gameweek_match.group("gameweek"))
+            row_gameweek_id = _parse_int(row.get("round"), field="round")
             fixture = fixture_metadata.get(fixture_id, {})
-            if gameweek_id is None:
-                gameweek_id = fixture.get("source_gameweek_id")
-            if gameweek_id is None:
+            fixture_gameweek_id = fixture.get("source_gameweek_id")
+
+            # The file, row and fixture metadata describe the same actual FPL event.
+            # Reject disagreements rather than silently assigning a postponed fixture
+            # to whichever source happens to be read first.
+            if row_gameweek_id is not None and row_gameweek_id != file_gameweek_id:
                 raise HistoricalFixtureStatsError(
-                    f"{relative_path}:{row_number} has no round and fixture {fixture_id} "
-                    "has no event in fixtures.csv"
+                    f"{relative_path}:{row_number} round {row_gameweek_id} does not "
+                    f"match its file gameweek {file_gameweek_id}"
                 )
+            if fixture_gameweek_id is not None and fixture_gameweek_id != file_gameweek_id:
+                raise HistoricalFixtureStatsError(
+                    f"{relative_path}:{row_number} fixture {fixture_id} event "
+                    f"{fixture_gameweek_id} does not match file gameweek {file_gameweek_id}"
+                )
+            if (
+                fixture_gameweek_id is not None
+                and row_gameweek_id is not None
+                and fixture_gameweek_id != row_gameweek_id
+            ):
+                raise HistoricalFixtureStatsError(
+                    f"{relative_path}:{row_number} fixture {fixture_id} event "
+                    f"{fixture_gameweek_id} conflicts with row round {row_gameweek_id}"
+                )
+            gameweek_id = fixture_gameweek_id or row_gameweek_id or file_gameweek_id
             was_home = _parse_bool(row.get("was_home"), field="was_home")
             team_name = (row.get("team") or "").strip()
             opponent_id = _parse_int(row.get("opponent_team"), field="opponent_team")
@@ -369,7 +390,19 @@ def load_historical_player_fixture_stats(
                 team_id_by_name[normalized] = team_id
 
     player_records: dict[str, HistoricalPlayer] = {}
+    # Register every acquired gameweek, including header-only files for blank weeks.
     gameweek_records: dict[str, dict[str, Any]] = {}
+    for relative_path in gameweek_paths:
+        match = _GAMEWEEK_FILE.fullmatch(relative_path)
+        assert match is not None
+        file_gameweek_id = int(match.group("gameweek"))
+        gameweek = normalize_gameweek(file_gameweek_id, season=season)
+        gameweek_records[gameweek.season_gameweek_key] = {
+            "season_gameweek_key": gameweek.season_gameweek_key,
+            "season": season,
+            "source_gameweek_id": file_gameweek_id,
+            "source_label": gameweek.source_label,
+        }
     stats_records: list[dict[str, Any]] = []
     seen_keys: dict[tuple[str, str], tuple[str, int]] = {}
     for item in parsed_rows:
@@ -382,7 +415,7 @@ def load_historical_player_fixture_stats(
             season=season,
         )
         player_records[player.season_player_key] = player
-        gameweek = normalize_gameweek(gameweek_id, season=season, source_label=row.get("round"))
+        gameweek = normalize_gameweek(gameweek_id, season=season)
         gameweek_records[gameweek.season_gameweek_key] = {
             "season_gameweek_key": gameweek.season_gameweek_key,
             "season": season,
@@ -441,17 +474,16 @@ def load_historical_player_fixture_stats(
             }
         )
 
+    # Retain all fixture metadata, including postponed fixtures with no event yet.
+    # A fixture receives its actual gameweek only when the source provides one.
     fixture_records: dict[str, dict[str, Any]] = {}
-    for item in stats_records:
-        fixture_key = item["season_fixture_key"]
-        fixture_id = item["source_fixture_id"]
-        metadata = fixture_metadata.get(fixture_id, {})
-        fixture_record = {
+    for fixture_id, metadata in fixture_metadata.items():
+        fixture_key = f"fixture:{season}:{fixture_id}"
+        fixture_records[fixture_key] = {
             "season_fixture_key": fixture_key,
             "season": season,
             "source_fixture_id": fixture_id,
-            "source_gameweek_id": metadata.get("source_gameweek_id")
-            or item["source_gameweek_id"],
+            "source_gameweek_id": metadata.get("source_gameweek_id"),
             "team_h": metadata.get("team_h"),
             "team_a": metadata.get("team_a"),
             "kickoff_time": metadata.get("kickoff_time"),
@@ -461,12 +493,33 @@ def load_historical_player_fixture_stats(
             "team_a_score": metadata.get("team_a_score"),
             "source_record_json": metadata.get("source_record_json"),
         }
-        existing = fixture_records.get(fixture_key)
-        if existing and existing["source_gameweek_id"] != fixture_record["source_gameweek_id"]:
+
+    for item in stats_records:
+        fixture_key = item["season_fixture_key"]
+        fixture_id = item["source_fixture_id"]
+        fixture_record = fixture_records.get(fixture_key)
+        if fixture_record is None:
+            fixture_record = {
+                "season_fixture_key": fixture_key,
+                "season": season,
+                "source_fixture_id": fixture_id,
+                "source_gameweek_id": item["source_gameweek_id"],
+                "team_h": None,
+                "team_a": None,
+                "kickoff_time": None,
+                "started": None,
+                "finished": None,
+                "team_h_score": None,
+                "team_a_score": None,
+                "source_record_json": None,
+            }
+            fixture_records[fixture_key] = fixture_record
+        elif fixture_record["source_gameweek_id"] is None:
+            fixture_record["source_gameweek_id"] = item["source_gameweek_id"]
+        elif fixture_record["source_gameweek_id"] != item["source_gameweek_id"]:
             raise HistoricalFixtureStatsError(
-                f"Fixture {fixture_key} appears in multiple gameweeks"
+                f"Fixture {fixture_key} appears in conflicting gameweeks"
             )
-        fixture_records[fixture_key] = fixture_record
 
     # Store canonical entity and fact records atomically. Re-imports are idempotent,
     # while changed source rows for an existing key require a new explicit review.
