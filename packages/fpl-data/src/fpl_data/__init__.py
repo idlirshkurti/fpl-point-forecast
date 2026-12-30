@@ -4,9 +4,12 @@ from fpl_data.api import FPLClient, save_snapshot
 from fpl_data.db import DEFAULT_DB_PATH, connect_database, initialize_database
 from fpl_data.ingestion import (
     DEFAULT_HISTORICAL_RAW_DIR,
+    DuplicateHistoricalFixtureError,
     HistoricalDataError,
+    HistoricalFixtureStatsError,
     VaastavHistoricalImporter,
     ingest_current_data,
+    load_historical_player_fixture_stats,
 )
 from fpl_data.normalization import (
     HistoricalGameweek,
@@ -28,6 +31,8 @@ __all__ = [
     "FPLDataService",
     "FPLRepository",
     "HistoricalDataError",
+    "HistoricalFixtureStatsError",
+    "DuplicateHistoricalFixtureError",
     "HistoricalGameweek",
     "HistoricalIdentityError",
     "HistoricalIdentityMapping",
@@ -37,6 +42,7 @@ __all__ = [
     "connect_database",
     "ingest_current_data",
     "initialize_database",
+    "load_historical_player_fixture_stats",
     "normalize_gameweek",
     "normalize_player",
     "normalize_team",

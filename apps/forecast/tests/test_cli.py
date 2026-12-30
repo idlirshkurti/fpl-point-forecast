@@ -53,3 +53,4 @@ def test_historical_commands_are_registered() -> None:
     assert result.exit_code == 0
     assert "list-seasons" in result.output
     assert "import" in result.output
+    assert "load-stats" in result.output
