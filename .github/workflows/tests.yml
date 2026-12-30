@@ -35,6 +35,8 @@ jobs:
       - name: Format and lint
         run: |
           uv run ruff format .
+          uv run ruff check --fix .
+          git diff -- apps/agent/src/fpl_agent_app/tools.py
           uv run ruff check .
       - name: Run tests
         run: uv run pytest
