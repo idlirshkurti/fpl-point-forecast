@@ -118,7 +118,7 @@ def test_malformed_gameweek_csv_is_rejected_before_write(tmp_path) -> None:
 
 
 def test_malformed_csv_row_is_rejected(tmp_path) -> None:
-    malformed = b"element,fixture,total_points" + bytes([10]) + b'10,100,"unterminated' + bytes([10])
+    malformed = b"element,fixture,total_points\\n10,100,\\"unterminated\\n"
     with VaastavHistoricalImporter(client=make_client(gameweek_content=malformed)) as importer:
         with pytest.raises(HistoricalDataError, match="Malformed CSV file"):
             importer.import_seasons(["2023-24"], output_dir=tmp_path)

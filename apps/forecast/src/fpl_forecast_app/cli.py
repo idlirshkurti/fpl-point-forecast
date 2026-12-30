@@ -20,16 +20,6 @@ from fpl_data import (
 app = typer.Typer(help="Fantasy Premier League forecasting tools.")
 historical_app = typer.Typer(help="Acquire historical FPL season data.")
 app.add_typer(historical_app, name="historical")
-SEASON_OPTION = typer.Option(
-    ...,
-    "--season",
-    help="Season to import (repeat the option to select multiple seasons, e.g. 2023-24).",
-)
-OUTPUT_DIR_OPTION = typer.Option(
-    DEFAULT_HISTORICAL_RAW_DIR,
-    "--output-dir",
-    help="Directory for immutable raw snapshots.",
-)
 
 
 @app.command()
@@ -71,8 +61,16 @@ def historical_list_seasons() -> None:
 
 @historical_app.command("import")
 def historical_import(
-    season: list[str] = SEASON_OPTION,
-    output_dir: Path = OUTPUT_DIR_OPTION,
+    season: list[str] = typer.Option(
+        ...,
+        "--season",
+        help="Season to import (repeat the option to select multiple seasons, e.g. 2023-24).",
+    ),
+    output_dir: Path = typer.Option(
+        DEFAULT_HISTORICAL_RAW_DIR,
+        "--output-dir",
+        help="Directory for immutable raw snapshots.",
+    ),
 ) -> None:
     """Download selected seasons from Vaastav's public GitHub dataset."""
     with VaastavHistoricalImporter() as importer:

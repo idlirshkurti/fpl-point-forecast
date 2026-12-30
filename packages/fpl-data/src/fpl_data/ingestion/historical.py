@@ -179,7 +179,7 @@ class VaastavHistoricalImporter:
     def _validate_csv(content: bytes, path: str) -> None:
         try:
             text = content.decode("utf-8-sig")
-            reader = csv.reader(io.StringIO(text))
+            reader = csv.reader(io.StringIO(text), strict=True)
             header = next(reader, None)
             rows = list(reader)
         except (UnicodeDecodeError, csv.Error) as exc:
