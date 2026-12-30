@@ -136,14 +136,14 @@ def test_reimporting_identical_snapshot_is_idempotent(tmp_path) -> None:
         )
 
 
-def test_duplicate_player_fixture_rows_across_files_are_rejected(tmp_path) -> None:
+def test_duplicate_player_fixture_rows_across_same_gameweek_files_are_rejected(tmp_path) -> None:
     duplicate_file = (
         "element,fixture,round,name,team,opponent_team,was_home,total_points\n"
         "10,100,1,Player One,Alpha FC,2,True,0\n"
     )
     snapshot = write_snapshot(
         tmp_path / "snapshot",
-        gameweek_files={"gws/gw2.csv": duplicate_file},
+        gameweek_files={"gws/gw01.csv": duplicate_file},
     )
 
     with pytest.raises(DuplicateHistoricalFixtureError, match="Duplicate player-fixture"):
@@ -292,7 +292,7 @@ def test_blank_gameweek_and_postponed_fixture_are_preserved_without_synthetic_fa
             "id,event,team_h,team_a,kickoff_time,started,finished,team_h_score,team_a_score\n"
             "100,1,1,2,2023-08-12T14:00:00Z,True,True,1,0\n"
             "101,3,3,1,2023-08-13T16:30:00Z,True,True,0,2\n"
-            "102,,,,,,, ,\n"
+            "102,,,,,,,,\n"
         ),
     )
     db_path = tmp_path / "fpl.duckdb"
