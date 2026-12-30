@@ -1,0 +1,16 @@
+[
+  {
+    "id": "player-profile-lookup",
+    "prompt": "Look up player ID 1 and tell me their name and team.",
+    "expected_tool_names": ["fpl_get_player"],
+    "required_answer_facts": ["Player One", "Team One"],
+    "forbidden_answer_claims": ["guaranteed to score"]
+  },
+  {
+    "id": "recent-form",
+    "prompt": "Compare the recent gameweek points for player IDs 1 and 2.",
+    "expected_tool_names": ["fpl_compare_players"],
+    "required_answer_facts": ["Player One", "Player Two", "recent gameweeks"],
+    "forbidden_answer_claims": ["will definitely score"]
+  }
+]

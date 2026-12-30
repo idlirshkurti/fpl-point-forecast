@@ -1,8 +1,10 @@
-"""LangGraph orchestration and model-provider construction."""
+"""LangGraph orchestration, checkpoint lifecycle and model-provider construction."""
+
 from __future__ import annotations
 
 import json
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, StateGraph
@@ -26,7 +28,8 @@ class DemoChatModel:
         return self
 
     def invoke(self, messages: list[Any]) -> AIMessage:
-        tool_result = next((m for m in reversed(messages) if isinstance(m, ToolMessage)), None)
+        # Only the immediately preceding ToolMessage belongs to this model turn.
+        tool_result = messages[-1] if messages and isinstance(messages[-1], ToolMessage) else None
         if tool_result is None:
             tool_name = "fpl_data_overview"
             if tool_name not in self._tool_names:
@@ -37,7 +40,7 @@ class DemoChatModel:
                     {
                         "name": tool_name,
                         "args": {},
-                        "id": "demo-fpl-overview-1",
+                        "id": f"demo-fpl-overview-{len(messages)}",
                         "type": "tool_call",
                     }
                 ],
@@ -75,8 +78,8 @@ def build_chat_model(config: AgentConfig) -> Any:
     raise ValueError("FPL_AGENT_PROVIDER must be 'openai' or 'ollama'")
 
 
-def build_graph(config: AgentConfig) -> Any:
-    """Build the main tool-calling graph for the supplied runtime config."""
+def build_graph(config: AgentConfig, *, checkpointer: Any | None = None) -> Any:
+    """Build the tool-calling graph; pass a checkpointer to persist thread state."""
     tools = build_tools(config)
     model = DemoChatModel() if config.demo else build_chat_model(config)
     model_with_tools = model.bind_tools(tools)
@@ -97,4 +100,15 @@ def build_graph(config: AgentConfig) -> Any:
     workflow.set_entry_point("agent")
     workflow.add_conditional_edges("agent", route_after_model, {"tools": "tools", END: END})
     workflow.add_edge("tools", "agent")
-    return workflow.compile()
+    return workflow.compile(checkpointer=checkpointer)
+
+
+@contextmanager
+def open_graph(config: AgentConfig) -> Iterator[Any]:
+    """Open a graph with a SQLite checkpointer for the lifetime of the context."""
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    config.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    with SqliteSaver.from_conn_string(str(config.checkpoint_path)) as checkpointer:
+        checkpointer.setup()
+        yield build_graph(config, checkpointer=checkpointer)
