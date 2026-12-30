@@ -12,6 +12,7 @@ The initial workspace had two members; ADR 0005 subsequently added the agent app
 
 - `packages/fpl-data` — shared API, ingestion, persistence and typed data access.
 - `apps/forecast` — forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- `apps/agent` — LangGraph conversational FPL assistant, added in issue #12 and documented in ADR 0005.
 
 The forecast application depends on `fpl-data` through an explicit uv workspace source. The root project also depends on the forecast app so its compatibility console script can delegate to the app implementation.
 
@@ -25,8 +26,8 @@ Do not create speculative analytics/domain packages. The agent application is im
 - The root `fpl_forecast.api`, `db`, and `ingestion` modules remain compatibility shims for callers of the old import paths.
 - The forecast app declares its own CLI runtime dependency and optional `model`/`viz` extras. Root extras are retained temporarily for compatibility.
 - `uv sync --all-packages --dev` installs the root project and all workspace members.
-- CI verifies the lockfile with `uv lock --check`, installs all workspace members using `uv sync --all-packages --locked --dev`, checks that the app imports its local `fpl-data` dependency, verifies the root CLI, and runs formatting, lint and tests.
-- CI uses read-only repository permissions; it does not modify or generate committed files.
+- CI resolves the workspace lockfile with `uv lock`, installs all workspace members using `uv sync --all-packages --locked --dev`, checks the forecast and agent package imports and CLIs, and runs formatting, lint and tests.
+- CI uses read-only repository permissions. Lock resolution is performed in the runner; the committed lockfile is not auto-committed.
 
 ## Migration boundary
 
