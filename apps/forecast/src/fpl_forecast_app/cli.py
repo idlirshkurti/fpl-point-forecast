@@ -16,6 +16,7 @@ from fpl_data import (
     ingest_current_data,
     initialize_database,
     load_historical_player_fixture_stats,
+    validate_historical_dataset,
 )
 
 app = typer.Typer(help="Fantasy Premier League forecasting tools.")
@@ -117,6 +118,32 @@ def historical_load_stats(
         typer.echo(f"  {name}: {result[name]}")
     typer.echo(f"  source commit: {result['source_commit']}")
     typer.echo(f"  database: {result['database']}")
+
+
+@historical_app.command("validate")
+def historical_validate(
+    season: str = SINGLE_SEASON_OPTION,
+    snapshot_dir: Path = SNAPSHOT_DIR_OPTION,
+    db_path: Path = DB_PATH_OPTION,
+) -> None:
+    """Validate imported historical data against its immutable source snapshot."""
+    report = validate_historical_dataset(snapshot_dir, season=season, db_path=db_path)
+    typer.echo(f"Historical data validation: {report['status'].upper()} ({season})")
+    typer.echo(f"  source rows: {report['source_rows']}")
+    typer.echo(f"  imported rows: {report['imported_rows']}")
+    for table, count in sorted(report["table_counts"].items()):
+        typer.echo(f"  {table}: {count}")
+    for issue in report["errors"]:
+        typer.echo(f"  ERROR [{issue['code']}]: {issue['message']}")
+    for issue in report["warnings"]:
+        typer.echo(f"  WARNING [{issue['code']}]: {issue['message']}")
+    fields_with_nulls = sum(item["missing"] > 0 for item in report["missingness"].values())
+    typer.echo(
+        f"  optional-field missingness: {fields_with_nulls}/"
+        f"{len(report['missingness'])} fields have null values"
+    )
+    if report["status"] != "passed":
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

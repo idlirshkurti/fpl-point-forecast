@@ -346,3 +346,43 @@ def test_fixture_event_and_row_round_disagreement_fails_explicitly(tmp_path) -> 
             season="2023-24",
             db_path=tmp_path / "fpl.duckdb",
         )
+
+
+def test_historical_quality_report_passes_and_reports_optional_missingness(tmp_path) -> None:
+    from fpl_data.quality import validate_historical_dataset
+
+    snapshot = write_snapshot(tmp_path / "snapshot")
+    db_path = tmp_path / "fpl.duckdb"
+    load_historical_player_fixture_stats(snapshot, season="2023-24", db_path=db_path)
+
+    report = validate_historical_dataset(snapshot, season="2023-24", db_path=db_path)
+
+    assert report["status"] == "passed"
+    assert report["errors"] == []
+    assert report["source_rows"] == report["imported_rows"] == 3
+    assert report["source_files"] == {"gws/gw1.csv": 3}
+    assert report["missingness"]["expected_goals"]["missing"] == 1
+
+
+def test_historical_quality_report_fails_for_orphans_and_row_count_mismatch(tmp_path) -> None:
+    from fpl_data.quality import validate_historical_dataset
+
+    snapshot = write_snapshot(tmp_path / "snapshot")
+    db_path = tmp_path / "fpl.duckdb"
+    load_historical_player_fixture_stats(snapshot, season="2023-24", db_path=db_path)
+    with connect_database(db_path) as connection:
+        connection.execute(
+            "UPDATE historical_player_fixture_stats "
+            "SET season_gameweek_key = 'gameweek:2023-24:99' "
+            "WHERE source_player_id = 10"
+        )
+        connection.execute(
+            "DELETE FROM historical_player_fixture_stats WHERE source_player_id = 11"
+        )
+
+    report = validate_historical_dataset(snapshot, season="2023-24", db_path=db_path)
+    codes = {item["code"] for item in report["errors"]}
+
+    assert report["status"] == "failed"
+    assert "orphan_gameweek" in codes
+    assert "row_count_mismatch" in codes
