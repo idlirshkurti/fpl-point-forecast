@@ -15,11 +15,12 @@ This repository is a uv workspace monorepo:
 
 - `packages/fpl-data`: shared FPL API, immutable raw snapshots, DuckDB schema, ingestion, repositories and typed data services.
 - `apps/forecast`: forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- `apps/agent`: LangGraph conversational FPL assistant and its CLI; it consumes `fpl-data` rather than implementing data access itself.
 - Root project: retains the public `fpl-forecast` console command and legacy `fpl_forecast` import paths as compatibility shims.
 
-The forecast application consumes the shared data layer; it does not duplicate API, database or ingestion logic. The future agent application will use the same typed data services. No LangChain/LangGraph dependencies are included in the data or forecast packages.
+The forecast and agent applications consume the shared data layer; neither duplicates API, database or ingestion logic. LangChain/LangGraph dependencies are isolated to `apps/agent` and are not included in the data or forecast packages.
 
-See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md), [ADR 0003](docs/architecture/0003-fpl-data-extraction.md) and [ADR 0004](docs/architecture/0004-forecast-app-migration.md).
+See [ADR 0001](docs/architecture/0001-monorepo-layout.md), [ADR 0002](docs/architecture/0002-uv-workspace.md), [ADR 0003](docs/architecture/0003-fpl-data-extraction.md), [ADR 0004](docs/architecture/0004-forecast-app-migration.md) and [ADR 0005](docs/architecture/0005-agent-app.md).
 
 ## Quick start
 
@@ -96,4 +97,34 @@ uv run ruff check .
 uv run pytest
 ```
 
-Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with `uv lock --check`, installs in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI resolves the uv workspace lockfile, installs all members in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+
+## Conversational agent
+
+The LangGraph assistant lives in `apps/agent`. It starts with one tool-calling graph and a CLI; the first tool reads a typed overview through `FPLDataService`. No production hosting, news search or persistent conversation memory is included yet.
+
+Run the deterministic demo without model credentials or network access:
+
+```bash
+uv run --package fpl-agent-app fpl-agent chat --demo
+```
+
+For a hosted OpenAI model, set `OPENAI_API_KEY` and configure the provider/model through environment variables (see `apps/agent/.env.example`):
+
+```bash
+export OPENAI_API_KEY="your-key"
+export FPL_AGENT_PROVIDER=openai
+export FPL_AGENT_MODEL=gpt-4o-mini
+uv run --package fpl-agent-app fpl-agent chat
+```
+
+For a local Ollama model, install the optional integration and configure its model:
+
+```bash
+uv sync --package fpl-agent-app --extra local
+export FPL_AGENT_PROVIDER=ollama
+export FPL_AGENT_MODEL=llama3.2
+uv run --package fpl-agent-app fpl-agent chat
+```
+
+The agent uses `FPL_DB_PATH` (default `data/fpl.duckdb`) for the shared FPL database. Conversation state is held in process memory for the current CLI session only.

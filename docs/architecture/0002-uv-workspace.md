@@ -8,14 +8,15 @@
 
 Keep the existing root project, `fpl-point-forecast`, as an installable project and as the uv workspace root. It retains the public `fpl-forecast` console command and legacy `fpl_forecast` import package as compatibility entry points. The command implementation now belongs to `apps/forecast`.
 
-Declare two initial workspace members:
+The initial workspace had two members; ADR 0005 subsequently added the agent app. The current workspace members are:
 
 - `packages/fpl-data` — shared API, ingestion, persistence and typed data access.
 - `apps/forecast` — forecasting application, CLI, and future feature engineering, training, evaluation and prediction use cases.
+- `apps/agent` — LangGraph conversational FPL assistant, added in issue #12 and documented in ADR 0005.
 
 The forecast application depends on `fpl-data` through an explicit uv workspace source. The root project also depends on the forecast app so its compatibility console script can delegate to the app implementation.
 
-Do not add `apps/agent` yet. It becomes a workspace member when the agent application is introduced in its own issue. Do not create speculative analytics/domain packages.
+Do not create speculative analytics/domain packages. The agent application is implemented separately under `apps/agent` and consumes the shared data package.
 
 ## Compatibility and tooling
 
@@ -25,8 +26,8 @@ Do not add `apps/agent` yet. It becomes a workspace member when the agent applic
 - The root `fpl_forecast.api`, `db`, and `ingestion` modules remain compatibility shims for callers of the old import paths.
 - The forecast app declares its own CLI runtime dependency and optional `model`/`viz` extras. Root extras are retained temporarily for compatibility.
 - `uv sync --all-packages --dev` installs the root project and all workspace members.
-- CI verifies the lockfile with `uv lock --check`, installs all workspace members using `uv sync --all-packages --locked --dev`, checks that the app imports its local `fpl-data` dependency, verifies the root CLI, and runs formatting, lint and tests.
-- CI uses read-only repository permissions; it does not modify or generate committed files.
+- CI resolves the workspace lockfile with `uv lock`, installs all workspace members using `uv sync --all-packages --locked --dev`, checks the forecast and agent package imports and CLIs, and runs formatting, lint and tests.
+- CI uses read-only repository permissions. Lock resolution is performed in the runner; the committed lockfile is not auto-committed.
 
 ## Migration boundary
 
