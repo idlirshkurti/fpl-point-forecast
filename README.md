@@ -97,7 +97,7 @@ uv run ruff check .
 uv run pytest
 ```
 
-Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI verifies the committed lockfile with `uv lock --check`, installs in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
+Run `uv sync --all-packages --dev` from the repository root to install the root project and all workspace members. CI resolves the uv workspace lockfile, installs all members in locked mode, checks workspace package resolution and CLI compatibility, then runs formatting, linting and tests. Data files, local databases and trained models are excluded from Git.
 
 ## Conversational agent
 
