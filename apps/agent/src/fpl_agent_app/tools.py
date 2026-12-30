@@ -213,7 +213,10 @@ def build_tools(config: AgentConfig) -> list[Any]:
             {
                 "last_n_gameweeks": last_n_gameweeks,
                 "players": comparisons,
-                "note": "Comparison uses each player's most recent observed gameweeks; blank weeks without player-stat rows are not inferred.",
+                "note": (
+                    "Comparison uses each player's most recent observed gameweeks; "
+                    "blank weeks without player-stat rows are not inferred."
+                ),
             }
         )
 
