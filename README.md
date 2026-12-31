@@ -179,3 +179,12 @@ uv run --package fpl-agent-app fpl-agent chat --thread-id default
 The agent uses `FPL_DB_PATH` (default `data/fpl.duckdb`) for analytical FPL data and `FPL_AGENT_CHECKPOINT_PATH` (default `data/agent-checkpoints.sqlite`) for conversation state. The latter is a separate SQLite database; set it to persistent VM storage when deploying. Reuse the same `--thread-id` to resume a conversation after restarting the process. See [conversation persistence, backup and evaluation](docs/agent-memory-evaluation.md).
 
 A small deterministic evaluation set checks tool selection separately from lexical answer-grounding regressions. Optional LangSmith tracing can be enabled with `LANGSMITH_TRACING=true` and a secret-managed `LANGSMITH_API_KEY`; neither LangSmith nor Redis is required.
+
+
+## Web UI
+
+The browser UI lives in `apps/web` (React + TypeScript + Vite) and is designed to deploy independently to Vercel. It communicates with the FastAPI/LangGraph backend through the HTTP contract documented in [apps/web/README.md](apps/web/README.md). The UI scaffold is separate from the Python `uv` workspace.
+
+For local development: `cd apps/web && npm install && npm run dev`.
+
+For Vercel, import this repository, set the Root Directory to `apps/web`, use the Vite preset, build command `npm run build`, and output directory `dist`. Set `VITE_AGENT_API_BASE_URL` to the backend HTTPS origin. Vite variables are public browser configuration; never put secrets in them. Backend endpoint implementation, authentication and production CORS remain follow-up work.
