@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { streamChat } from "./api";
 
 type Message = { role: "user" | "assistant"; content: string };
