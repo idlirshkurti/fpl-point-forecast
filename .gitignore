@@ -10,6 +10,3 @@ models/
 reports/
 .pytest_cache/
 .ruff_cache/
-node_modules/
-apps/web/dist/
-apps/web/.vercel/
