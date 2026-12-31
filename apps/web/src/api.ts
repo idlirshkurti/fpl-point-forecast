@@ -3,7 +3,7 @@ export type ChatRequest = {
   message: string;
 };
 
-const apiBaseUrl = (import.meta.env.VITE_AGENT_API_BASE_URL ?? "").replace(/\\/$/, "");
+const apiBaseUrl = (import.meta.env.VITE_AGENT_API_BASE_URL ?? "").replace(/[/]$/, "");
 
 /**
  * Calls the streaming endpoint defined in README.md. The backend returns a
